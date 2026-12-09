@@ -4,7 +4,7 @@ emoji: 🏆
 image: /images/uploads/1581450522179.jpeg
 imageFocus: Center
 category: Milestone
-featured: false
+featured: true
 date: 2026-12-08
 ---
 <https://www.youtube.com/watch?v=wx6OeoT4vkw&t=243s>
