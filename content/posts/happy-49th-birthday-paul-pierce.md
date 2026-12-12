@@ -3,7 +3,7 @@ title: Happy 49th Birthday Paul Pierce
 emoji: 🎂
 image: /images/uploads/f9akoun.jpeg
 imageFocus: Center
-category: News
+category: Milestone
 featured: true
 date: 2026-10-15
 ---
