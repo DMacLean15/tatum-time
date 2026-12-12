@@ -4,7 +4,7 @@ emoji: 🏆
 image: /images/uploads/gettyimages_cupchamps.webp
 imageFocus: Center
 category: Milestone
-featured: false
+featured: true
 date: 2026-12-12
 gameLink: https://www.espn.com/nba/boxscore/_/gameId/401909456
 ---
