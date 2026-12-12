@@ -1,6 +1,6 @@
 ---
 title: Happy 70th Birthday Larry Legend!!!
-emoji: 🏆
+emoji: 🎂
 image: /images/uploads/1581450522179.jpeg
 imageFocus: Center
 category: Milestone
