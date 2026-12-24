@@ -24,9 +24,9 @@ Tatum has been the proverbial "Ice Man" for the Celtics this year coming up huge
 
 Other key contributors include:
 
-C: Neemias Queta - 17 Points (7/14), (3/3 3PT - Career Best), 16 Rebounds, 2 Assists and 1 Block
+C: Neemias Queta - 17 Points (7/14 FG), (3/3 3PT - Career Best), 16 Rebounds, 2 Assists and 1 Block
 
-PG: Derek White - 15 Points, (6-6 FT), 9 Rebounds, 6 Assists, 4 Steals, 1 Block and Lockdown Defense 🔐
+PG: Derrick White - 15 Points, (6-6 FT), 9 Rebounds, 6 Assists, 4 Steals, 1 Block and Lockdown Defense 🔐
 
 PF: Paul George - 21 Points, Huge 4th Quarter involvement
 
