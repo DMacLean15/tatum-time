@@ -18,7 +18,7 @@ gameLink: https://www.espn.com/nba/boxscore/_/gameId/401909098
 
 The Boston Celtics obliterated the Miami Heat 131-85 on Christmas Day (Dec. 25, 2026) at the historic TD Garden, extending their regular-season winning streak to 11 games in the NBA's biggest Christmas blowout since 1960.
 
-Key-Points, Game Breakdown & NBA Records:
+Key Points, Game Breakdown & NBA Records:
 
 •	Score by quarter: Boston led 33-24 after one, 60-41 at halftime, and **93**-**59** after three before emptying the bench in a 38-26 fourth.
 
@@ -30,10 +30,10 @@ Key-Points, Game Breakdown & NBA Records:
 
 •	Heat's Sloppy Play: Miami shot an abysmal 34.1% (lower than Boston's 3PT%) from the field and committed an eye-popping 19 turnovers.
 
-•	Heat's streak snapped: Miami Coach Erik Spoelstra lost on Christmas Day for the first time after winning his first nine. 
+•	Heat's streak snapped: Miami Coach Erik Spoelstra lost on Christmas Day for the first time after winning his first nine games.
 
 ![](/images/uploads/58d07012750cc104d45fe0c5c72a9f10.jpg)
 
 ![](/images/uploads/jt-christmas.jpg)
 
-Merry Christmas, Celtics Nation!
+Merry Christmas, Celtics Nation! 🎄🏀💚
