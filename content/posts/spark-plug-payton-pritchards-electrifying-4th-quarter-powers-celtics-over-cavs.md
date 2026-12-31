@@ -5,7 +5,7 @@ emoji: 🔌
 image: /images/uploads/laser-eyes-copy.png
 imageFocus: Center
 category: Recap
-featured: false
+featured: true
 date: 2026-12-29
 gameLink: https://www.espn.com/nba/boxscore/_/gameId/401910208
 ---
