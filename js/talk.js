@@ -52,7 +52,7 @@ function jumpTo(el,o){
     if(Math.abs(top-was)>1||atHash()) hold(); else if(Math.abs(window.pageYOffset-y)>2) end();
   }
   function atHash(){   // ... or the browser went to the place in the address on its own (Safari, after a reload)
-    const at=document.getElementById(location.hash.slice(1));
+    const at=hashPlace();
     return at&&Math.abs(at.getBoundingClientRect().top-parseFloat(getComputedStyle(root).scrollPaddingTop))<3;
   }
   function end(){
@@ -66,6 +66,8 @@ function jumpTo(el,o){
   takeOver.forEach(function(n){ window.addEventListener(n,end,{capture:true,passive:true}); });
   if(ms) frame=requestAnimationFrame(step); else step(t0);
 }
+/* the place on the page that the address points to (#about) */
+function hashPlace(){ const id=location.hash.slice(1); return id?document.getElementById(id):null; }
 /* the keyboard and screen readers carry on from where the jump went */
 function focusOn(el){ if(!el) return; if(el.tabIndex<0) el.setAttribute('tabindex','-1'); el.focus({preventScroll:true}); }
 
@@ -86,7 +88,7 @@ window.addEventListener('click',function(e){
   jumpTo(id==='top'?null:el); focusOn(id==='top'?document.querySelector('header a'):el);
 });
 /* the page was opened with a link to a place on it, like /post/.../#comments */
-function arrive(){ const el=document.getElementById(location.hash.slice(1)); if(el) jumpTo(el,{now:true}); }
+function arrive(){ const el=hashPlace(); if(el) jumpTo(el,{now:true}); }
 
 /* ============ COMMENTS + REACTIONS: SETTINGS ============ */
 /* ---- the comment database (Supabase). Both values are public on purpose; see SETUP-COMMENTS.txt ---- */

@@ -509,10 +509,7 @@ window.addEventListener('popstate',function(){
     setView(was.view||'read');
     backToPlace();
   } else if(i>=0) renderPost(i,true);
-  else {
-    const el=document.getElementById(location.hash.slice(1)); if(el) jumpTo(el,{now:true});
-    note({post:posts[current].slug,view:blogView});
-  }
+  else { arrive(); note({post:posts[current].slug,view:blogView}); }
 });
 function postIndexFromHash(){
   const m=(location.hash||'').match(/#\/post\/(.+)$/); if(!m) return -1;
