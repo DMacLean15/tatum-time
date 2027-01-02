@@ -3,8 +3,8 @@
    WHY: the homepage is one page, so before this, sharing a post on social media or
    texting a link showed the generic site preview. Each generated page carries its
    own title, description and photo, so link previews (and Google) see the real
-   content. Post pages show the full post and link back to the main site for
-   comments and reactions.
+   content. Post pages show the full post with its share buttons, reactions and
+   comments (js/talk.js and css/talk.css, the same ones as on the homepage).
 
    Runs on every Cloudflare Pages deploy - build-rss.js requires this file, so the
    existing build command picks it up with no dashboard changes. A failure here
@@ -158,6 +158,11 @@ const mentions = (p, post) => { const t = post.text.replace(/Tatum\s+Time/gi, ' 
 
 /* Shared page chrome - matches the live site's refreshed dark Celtics look. */
 const CSS = '\n' + fs.readFileSync('css/article.css', 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, '');   // also the editor's preview (admin/tools.js)
+/* share buttons, reactions, related posts, comments: one look for the homepage and the post pages */
+const TALK_CSS = fs.readFileSync('css/talk.css', 'utf8').replace(/\s*\/\*[\s\S]*?\*\//g, '').trim();
+/* the comment box is copied out of index.html, so there's only one version of it */
+const COMMENTS = (fs.readFileSync('index.html', 'utf8').match(/<!--comments\b[^>]*-->\s*([\s\S]*?)\s*<!--\/comments-->/) || [])[1];
+if (!COMMENTS) throw new Error('index.html: the <!--comments--> ... <!--/comments--> marks around the comment box are gone');
 /* ---------- cache busting: ?v=<content hash> on /js, /css and /admin files ---------- */
 const hashes = {};
 function fileHash(url){
@@ -179,12 +184,12 @@ function headCommon(){
 <meta name="theme-color" content="#007a33" />`;
 }
 const FONTS = fs.readFileSync('css/fonts.css', 'utf8');
-function headFonts(){
+function headFonts(extraCss){
   return `<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 <style>
 ${FONTS}</style>
 <link rel="alternate" type="application/rss+xml" title="Tatum Time - Celtics Blog" href="/feed.xml" />
-<style>${CSS}${CAT_CSS}${PLAYER_CSS}</style>`;
+<style>${CSS}${CAT_CSS}${PLAYER_CSS}${extraCss || ''}</style>`;
 }
 function headerHtml(){
   return `<header><div class="wrap nav-inner">
@@ -197,7 +202,13 @@ function heroImg(p){
   return `<img class="hero-img" ${imgAttrs(p.hero, 1200)} alt="${esc(p.title)}" style="object-position:${p.focus}" fetchpriority="high" />`;
 }
 
-function pageHtml(p, related){
+/* "More from Tatum Time" and the newer / older buttons, like in the homepage's reader */
+const relCard = p => `<a class="rel-card" href="/post/${p.slug}/"><span class="rel-thumb pi-photo" style="background-image:linear-gradient(135deg,#0a8f3c,#04331a)"><i>${esc(p.emoji)}</i>${p.hero ? `<img ${imgAttrs(p.hero, 480)} alt="" loading="lazy" decoding="async" style="object-position:${p.focus}" />` : ''}</span><span class="rel-body"><span class="rel-cat">${esc(p.cat)}</span><span class="rel-title">${esc(p.title)}</span><span class="rel-date">${esc(TT.fmtDisplayDate(p.date))}</span></span></a>`;
+const navBtn = (p, side, dir, none) => p
+  ? `<a class="nav-btn${side}" href="/post/${p.slug}/"><span class="dir">${dir}</span><span class="t">${esc(p.title)}</span></a>`
+  : `<span class="nav-btn${side} disabled"><span class="dir">${dir}</span><span class="t">${none}</span></span>`;
+
+function pageHtml(p, related, newer, older){
   const url = SITE + '/post/' + p.slug + '/';
   // link-preview card made by build-og.js; else the post photo; else the site card
   const card = fs.existsSync(path.join('og', p.slug + '.jpg'));
@@ -244,23 +255,24 @@ ${ld({
     {'@type':'ListItem',position:3,name:p.title,item:url}
   ]
 })}
-${headFonts()}
+${headFonts('\n' + TALK_CSS)}
 </head>
 <body>
 ${headerHtml()}
-<main><div class="wrap">
+<main data-slug="${p.slug}" data-title="${esc(p.title)}"><div class="wrap">
   <a class="cat" href="/category/${catSlug(p.cat)}/">${esc(p.cat)}</a>
   <h1>${esc(p.emoji)} ${esc(p.title)}</h1>
-  <div class="meta"><b>Dan MacLean</b> · ${esc(TT.fmtDisplayDate(p.date))} · ${p.readMins} min read</div>
+  <div class="meta with-sub"><b>Dan MacLean</b> · ${esc(TT.fmtDisplayDate(p.date))} · ${p.readMins} min read</div>
+  <div class="reader-sub"><a class="talk-link" id="talkLink" href="#comments">💬 Comments</a><div class="share" id="shareRow"></div></div>
   ${p.hero ? heroImg(p) : ''}
   <div class="article">${p.body}</div>
-  ${related && related.length ? `<div class="more"><div class="more-lbl">More from Tatum Time</div>${related.map(r => `<a class="more-link" href="/post/${r.slug}/">${esc(r.emoji)} ${esc(r.title)}<span class="more-cat">${esc(r.cat)}</span></a>`).join('')}</div>` : ''}
-  <div class="join">
-    <p>Reactions and comments live on the main site - come join the conversation. ☘️</p>
-    <a class="btn" href="/#/post/${p.slug}">Discuss on Tatum Time →</a>
-  </div>
+  <div class="react-bar" id="reactBar" style="display:none"></div>
+  ${related.length ? `<div class="related"><div class="rel-lbl">More from Tatum Time</div><div class="rel-grid">${related.map(relCard).join('')}</div></div>` : ''}
+  ${COMMENTS}
+  <nav class="reader-nav reader-nav-bottom" aria-label="Newer and older posts">${navBtn(newer, '', '← Newer post', "You're at the latest")}${navBtn(older, ' right', 'Older post →', 'End of the archive')}</nav>
 </div></main>
 ${footerHtml()}
+<script src="/js/talk.js?v=dev" defer></script>
 <script src="/js/visits.js?v=dev" defer></script>
 </body>
 </html>
@@ -568,11 +580,11 @@ async function run(){
 
   // fresh slate so renamed/deleted posts and departed players don't leave stale pages behind
   ['post', 'category', 'player'].forEach(d => fs.rmSync(d, { recursive: true, force: true }));
-  posts.forEach(p => {
+  posts.forEach((p, i) => {
     // internal links: 3 related posts (same category first, then newest)
     const pool = posts.filter(x => x !== p);
     const related = pool.filter(x => x.cat === p.cat).concat(pool.filter(x => x.cat !== p.cat)).slice(0, 3);
-    writePage(path.join('post', p.slug, 'index.html'), pageHtml(p, related));
+    writePage(path.join('post', p.slug, 'index.html'), pageHtml(p, related, posts[i - 1], posts[i + 1]));
   });
 
   /* ---------- category pages ---------- */
@@ -590,7 +602,7 @@ async function run(){
      The repo copy has empty <!--build:...--> slots; filling them on deploy gives
      Google real links to every post without waiting for JavaScript. The live
      script rebuilds the same list on load, so visitors see no difference.
-     Idempotent: slots are replaced, never appended to. */
+     css/talk.css goes into the page too. Idempotent: slots are replaced, never appended to. */
   const grad = ['#0a8f3c','#066b2c','#0e7a3a','#0b5e28','#117a44','#0a6e30'];
   const fill = (html, name, inner) => html.replace(new RegExp('(<!--build:' + name + '-->)[\\s\\S]*?(<!--/build:' + name + '-->)'), (m, a, b) => a + inner + b);
   let home = fs.readFileSync('index.html', 'utf8');
@@ -608,6 +620,7 @@ async function run(){
   home = fill(home, 'season', TT.seasonLabel());
   home = fill(home, 'year', String(new Date().getFullYear()));
   home = fill(home, 'cats', catLinks());
+  home = home.replace(/<link rel="stylesheet" href="\/css\/talk\.css[^>]*>|<style id="talk-css">[\s\S]*?<\/style>/, () => '<style id="talk-css">\n' + TALK_CSS + '\n</style>');
   home = home.replace(/(<a class="btn btn-primary" id="featLink" href=")[^"]*(")/, '$1/post/' + f.slug + '/$2');
   writePage('index.html', home);
   writePage(path.join('admin', 'index.html'), fs.readFileSync(path.join('admin', 'index.html'), 'utf8'));   // script versions only

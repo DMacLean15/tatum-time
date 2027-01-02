@@ -1,7 +1,7 @@
 /* Combines content/posts/*.md (one file per post) into content/posts.json,
    which the website loads. Runs on every Cloudflare Pages build BEFORE build-rss.js.
    Build command:  node build-posts.js && node build-rss.js
-   No npm packages needed.
+   No npm packages needed (with sharp, photos in the text get their size).
 
    Each post in posts.json gets, besides its CMS fields:
      slug      permanent URL name: front matter `slug` if set, else the FILENAME
@@ -73,9 +73,32 @@ function parseFile(raw) {
   return fields;
 }
 
+/* Photos in the text get the size they have on a wide screen: width="700" height="394". The browser
+   keeps that room free, so the text doesn't slide down while photos load, and page jumps, Back and
+   reload end up on the right line. Best effort: no sharp or an unreadable photo = no size. */
+const MAX_HEIGHT = 540;   // like .article img in css/article.css and index.html
+async function addPhotoSizes(posts) {
+  let sharp;
+  try { sharp = require('sharp'); } catch (e) { console.log('build-posts: sharp not installed - photos get no size.'); return; }
+  const sizes = new Map();
+  for (const p of posts) {
+    for (const [, src] of p.html.matchAll(/<img src="([^"]+)"/g)) {
+      if (sizes.has(src) || !/^\/?images\/uploads\//.test(src)) continue;
+      sizes.set(src, '');
+      try {
+        const m = await sharp(decodeURIComponent(src.replace(/&amp;/g, '&').replace(/^\//, ''))).metadata();
+        const turned = m.orientation >= 5, W = turned ? m.height : m.width, H = turned ? m.width : m.height;   // phone photos lying on their side
+        const w = Math.min(W, Math.round(MAX_HEIGHT * W / H));
+        sizes.set(src, ' width="' + w + '" height="' + Math.round(w * H / W) + '"');
+      } catch (e) { console.log('build-posts: no size for ' + src + ' (' + e.message + ')'); }
+    }
+    p.html = p.html.replace(/<img src="([^"]+)"/g, (tag, src) => tag + (sizes.get(src) || ''));
+  }
+}
+
 const dateKey = d => { const iso = String(d || '').match(/^\d{4}-\d{2}-\d{2}/); if (iso) return iso[0]; const t = new Date(d); return isNaN(t) ? '' : t.toISOString().slice(0, 10); };
 
-function run() {
+async function run() {
   let files;
   try { files = fs.readdirSync(DIR).filter(f => /\.md$/i.test(f)).sort(); }
   catch (e) { return fail('content/posts folder not found (' + e.message + ')'); }
@@ -139,6 +162,7 @@ function run() {
   // newest first (the site sorts by day and keeps this order within a day)
   posts.sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0) || times.get(b).localeCompare(times.get(a)));
 
+  await addPhotoSizes(posts);
   fs.writeFileSync(OUT, JSON.stringify({ posts: posts }, null, 2));
   // what is on the site now, one fingerprint per post: the editor watches this file to say "it's live"
   fs.writeFileSync(path.join('content', 'live.json'), JSON.stringify({ posts: Object.fromEntries(posts.map(p => [revs.get(p), p.slug])) }));

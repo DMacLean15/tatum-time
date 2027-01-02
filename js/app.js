@@ -1,7 +1,6 @@
 /* Tatum Time homepage script (moved out of index.html so browsers cache it).
-   Loaded with defer after js/shared.js; the build stamps ?v=<hash> on both URLs. */
-/* smooth scrolling unless the visitor asked for reduced motion */
-const SMOOTH=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'auto':'smooth';
+   Loaded with defer after js/shared.js (TT) and js/talk.js (page jumps, share buttons,
+   reactions, comments); the build stamps ?v=<hash> on all of them. */
 
 /* ============ DATA ============ */
 const grad = ['#0a8f3c','#066b2c','#0e7a3a','#0b5e28','#117a44','#0a6e30'];
@@ -152,18 +151,20 @@ function buildGrid(){
     const photo=p.hero?imgTag(p.hero,480,'alt="" loading="lazy" decoding="async" '+posAttr(p)):'';
     c.innerHTML=`<span class="pc-photo" style="${thumbStyle(i)}">${p._new?'<span class="post-new">NEW</span>':''}<i>${p.emoji}</i>${photo}</span>
       <span class="pc-body"><span class="pc-cat">${escHtml(p.cat)}</span><b>${escHtml(p.title)}</b><small>${fmtDisplayDate(p.date)} · ${p.readMins} min read</small></span>`;
-    linkPost(c,i,()=>setView('read'));
+    linkPost(c,i);
     box.appendChild(c);
   });
   gridBuilt=true;
 }
+let blogView='read';
 function setView(v){
-  const lay=document.getElementById('readerLayout'); if(!lay) return;
-  if(v==='grid' && !gridBuilt){ buildGrid(); applyFilter(); }
+  const lay=document.getElementById('readerLayout'); if(!lay||v===blogView) return;
+  blogView=v;
+  if(v==='grid' && !gridBuilt){ buildGrid(); applyFilter(); showCounts(); }
   lay.classList.toggle('grid-mode',v==='grid');
   document.querySelectorAll('.view-toggle button').forEach(b=>{ const on=b.dataset.view===v; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
 }
-document.querySelectorAll('.view-toggle button').forEach(b=>{ b.onclick=()=>setView(b.dataset.view); });
+document.querySelectorAll('.view-toggle button').forEach(b=>{ b.onclick=()=>{ setView(b.dataset.view); note({view:blogView}); }; });
 
 /* "New since your last visit": this browser remembers which posts existed when it
    was last here (tt_known). Anything published since then gets a NEW badge until
@@ -195,12 +196,29 @@ function markSeen(i){
 
 /* make el a real link to the post's own page; a plain click opens it in the
    reader instead (ctrl/cmd/shift/middle-click still open the page itself) */
-function linkPost(el,i,before){
+function linkPost(el,i){
   el.href='/post/'+posts[i].slug+'/';
   el.addEventListener('click',function(e){
     if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
-    e.preventDefault(); if(before) before(); renderPost(i,true);
+    e.preventDefault(); renderPost(i,true);
   });
+}
+/* "💬 4" next to the posts people talk about, in the list and in Browse all */
+function showCounts(){
+  document.querySelectorAll('.post-item,.pc-card').forEach(function(el){
+    const p=posts[+el.dataset.i], n=p&&talkCounts[p.slug], line=el.querySelector('small'); if(!n||!line) return;
+    const tag=line.querySelector('.tc')||line.appendChild(document.createElement('span'));
+    tag.className='tc'; tag.textContent=' · 💬 '+n;
+  });
+}
+onCount=showCounts;
+function loadCounts(){   // one small question for all posts at once
+  if(!commentsReady()) return;
+  return fetch(commentsUrl('post_slug'),{headers:chead()}).then(r=>r.ok?r.json():Promise.reject()).then(function(rows){
+    posts.forEach(function(p){ talkCounts[p.slug]=0; });
+    rows.forEach(function(r){ if(r.post_slug in talkCounts) talkCounts[r.post_slug]++; });
+    showCount(); showCounts();
+  }).catch(function(){});
 }
 
 function setFeatured(){
@@ -234,25 +252,43 @@ async function initBlog(){
   safe(buildList); safe(buildTags); safe(setFeatured);
   const sp=document.getElementById('statPosts'); if(sp&&posts.length) sp.textContent=posts.length;   // live post count in the hero
   const searchEl=document.getElementById('postSearch');
-  if(searchEl) searchEl.addEventListener('input', applyFilter);
-  const startIdx=postIndexFromHash();
-  safe(()=>renderPost(startIdx>=0?startIdx:0, false, startIdx>=0));
+  if(searchEl){
+    searchEl.addEventListener('input', applyFilter);
+    searchEl.addEventListener('keydown', e=>{ if(e.key==='Escape' && searchEl.value){ searchEl.value=''; applyFilter(); } });
+    if(searchEl.value) applyFilter();   // some browsers put the last search back after a reload
+  }
+  // open the post in the address, else the one that was open before a reload, else the newest
+  const was=history.state||{}, shared=postIndexFromHash();
+  const start=shared>=0?shared:Math.max(0,posts.findIndex(p=>p.slug===was.post));
+  safe(()=>renderPost(start,false,false));
+  safe(()=>setView(was.view||'read'));
+  if(posts[start]) note({post:posts[start].slug,view:blogView});
   blogBooting=false;
-  if(startIdx>=0) markSeen(startIdx);   // opened straight from a shared link
+  if(shared>=0) markSeen(shared);   // opened straight from a shared link
+  if(!cameBack) safe(()=>{ if(shared>=0) jumpTo(document.querySelector('.reader'),{now:true,gap:READER_GAP}); else arrive(); });
   safe(loadSchedule);   // live scores + schedule list + courtside ticker (default tab)
   safe(renderThisDay);  // Quote of the Day + On This Day cards
   safe(renderTrivia);   // Question of the Day (fan trivia with shared results)
   safe(renderTimeline); // championship timeline (static, no network)
   safe(wireTabs);       // tabs - Standings/Players fetch only when first opened
+  if(cameBack) cameBack.tabs.forEach(id=>{ const b=document.getElementById(id); if(b&&!b.classList.contains('active')) b.click(); });
   safe(wireNewsletter); // newsletter signup
-  // Load the roster once the browser is idle (still early, not on-scroll) so it can't
-  // grow the page mid-scroll and throw off anchor jumps like "About".
-  (window.requestIdleCallback||function(f){ return setTimeout(f,900); })(function(){ loadRoster(); },{timeout:2500});
+  // the roster comes once the browser is idle (early, so it can't grow the page while someone reads)
+  (window.requestIdleCallback||function(f){ return setTimeout(f,900); })(function(){ loadRoster(); loadCounts(); },{timeout:2500});
 }
 
-function renderPost(i, scroll, setHash=true){
+/* Open post i in the reader. go = the visitor asked for it: a step in the history, so Back
+   returns to the previous post at the same spot, and the reader comes into view. Without go the
+   post only changes in place. setHash=false leaves the address alone too (start, Back). */
+const READER_GAP=12;
+function renderPost(i, go, setHash=true){
   const p=posts[i]; if(!p) return;
+  if(setHash){   // first of all, while the page still looks like it did: its place is noted for Back
+    const url='#/post/'+p.slug, now={post:p.slug,view:go?'read':blogView};
+    if(go && location.hash!==url) step(url,now); else note(now,url);
+  }
   current=i;
+  if(go) setView('read');
   document.getElementById('readerCat').textContent=p.cat;
   const _tt=document.getElementById('readerTitle');
   _tt.textContent='';
@@ -264,30 +300,20 @@ function renderPost(i, scroll, setHash=true){
   document.getElementById('readerArticle').innerHTML=p.body;
   linkifyPlayers(document.getElementById('readerArticle'));
   document.getElementById('readTime').textContent='⏱ '+p.readMins+' min read';
-  buildShare(p); renderRelated(p);
+  renderRelated(p);
   if(!blogBooting) markSeen(i);   // the post shown automatically on load doesn't count as read
-  // new post: drop the previous post's thread + reactions right away, then load this
-  // post's once the reader gets near them (#clist is never display:none, so the
-  // observer always fires - the reaction bar hides itself while loading)
-  currentCommentSlug=p.slug;
-  const _cl=document.getElementById('clist'), _rb=document.getElementById('reactBar');
-  if(_cl) _cl.innerHTML=''; if(_rb){ _rb.innerHTML=''; _rb.style.display='none'; }
-  whenNear(_cl,function(){ loadComments(p.slug); loadReactions(p.slug); });
-  // a click adds a history entry (so Back returns to the previous post); arrow keys just replace it
-  if(setHash && history.replaceState && location.hash!=='#/post/'+p.slug){
-    if(scroll && history.pushState) history.pushState(null,'','#/post/'+p.slug); else history.replaceState(null,'','#/post/'+p.slug);
-  }
+  talkAbout(p.slug,p.title);      // share buttons, reactions and comments (js/talk.js)
   document.querySelectorAll('.post-item').forEach(el=>{
     const on=(+el.dataset.i===i); el.classList.toggle('active',on);
-    if(on && setHash) el.scrollIntoView({block:'nearest'});
+    if(on) showInList(el);
   });
   buildNav('readerNavTop'); buildNav('readerNavBottom');
-  if(scroll){
-    const rd=document.querySelector('.reader');
-    const navH=(document.querySelector('header.nav')||{}).offsetHeight||60;
-    const y=rd.getBoundingClientRect().top+window.pageYOffset-navH-8;
-    window.scrollTo({top:Math.max(0,y),behavior:SMOOTH});
-  }
+  if(go){ jumpTo(document.querySelector('.reader'),{gap:READER_GAP}); focusOn(document.getElementById('readerTitle')); }
+}
+/* scroll the list (never the page) until the open post can be seen in it */
+function showInList(el){
+  const box=listBox.getBoundingClientRect(), it=el.getBoundingClientRect();
+  if(it.top<box.top) listBox.scrollTop-=box.top-it.top+6; else if(it.bottom>box.bottom) listBox.scrollTop+=it.bottom-box.bottom+6;
 }
 
 /* "More from Tatum Time" — up to 3 related posts (same category first, then newest) */
@@ -331,50 +357,7 @@ function buildNav(id){
 
 /* ---------- extras: meta, search/tags, share, comments, live schedule ---------- */
 let activeCat='All', countdownTimer=null;
-/* ---- In-house comments (Supabase). Paste your two values below; see SETUP-COMMENTS.txt ---- */
-const commentsConfig={
-  url:"https://oeogaqrqwevjqpwvrxhq.supabase.co",   // Supabase Project URL
-  anonKey:"sb_publishable_qHH5R2FwTF-zKs5zoVXZzA_f98jkW75",  // Supabase publishable (public) key
-  moderated:false   // flip to true AFTER running SETUP-COMMENT-MODERATION.txt — comments then wait for Dan's approval
-};
-function commentsReady(){ return commentsConfig.url && commentsConfig.anonKey && !commentsConfig.url.includes('YOUR-PROJECT') && !commentsConfig.anonKey.includes('YOUR-ANON'); }
-
-/* ---- EmailJS loads only when it's actually needed (a comment or signup happens) ---- */
-let emailJsPromise=null;
-function loadEmailJs(){
-  if(window.emailjs) return Promise.resolve();
-  if(!emailJsPromise){
-    emailJsPromise=new Promise(function(res,rej){
-      const s=document.createElement('script');
-      s.src='https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
-      s.onload=res; s.onerror=function(){ emailJsPromise=null; rej(); };
-      document.head.appendChild(s);
-    });
-  }
-  return emailJsPromise;
-}
-
-/* ---- Email Dan when a new comment is posted (EmailJS). Paste 3 values below; see SETUP-COMMENTS.txt ---- */
-const notifyConfig={
-  publicKey:"owpiI42bIc3Bik97Q",   // EmailJS Public Key
-  serviceId:"service_hcsoh6g",     // EmailJS Email Service
-  templateId:"template_57p8p2l",   // EmailJS template for NEW COMMENTS
-  subTemplateId:"template_khcpqeh"   // EmailJS template for NEW SUBSCRIBERS (see SETUP-COMMENTS.txt)
-};
-function notifyReady(){ return notifyConfig.publicKey && notifyConfig.serviceId && notifyConfig.templateId && !notifyConfig.publicKey.includes('YOUR_') && !notifyConfig.serviceId.includes('YOUR_') && !notifyConfig.templateId.includes('YOUR_'); }
-function notifyNewComment(name,body,slug){
-  if(!notifyReady()) return;
-  let title=slug;
-  try{ if(typeof posts!=='undefined'){ const p=posts.find(x=>x.slug===slug); if(p&&p.title) title=p.title; } }catch(e){}
-  const params={ commenter:name, comment:body, post_title:title, post_url:location.origin+'/#/post/'+slug };
-  loadEmailJs().then(function(){ try{ emailjs.send(notifyConfig.serviceId,notifyConfig.templateId,params,{publicKey:notifyConfig.publicKey}); }catch(e){} }).catch(function(){});
-}
-function subNotifyReady(){ return notifyConfig.publicKey && notifyConfig.serviceId && notifyConfig.subTemplateId && !notifyConfig.publicKey.includes('YOUR_') && !notifyConfig.serviceId.includes('YOUR_') && !notifyConfig.subTemplateId.includes('YOUR_'); }
-function notifyNewSubscriber(email){
-  if(!subNotifyReady()) return;   // silently skip until the subscriber template is set up
-  const params={ subscriber_email:email, site_url:location.origin };
-  loadEmailJs().then(function(){ try{ emailjs.send(notifyConfig.serviceId,notifyConfig.subTemplateId,params,{publicKey:notifyConfig.publicKey}); }catch(e){} }).catch(function(){});
-}
+function notifyNewSubscriber(email){ mailDan(notifyConfig.subTemplateId,{subscriber_email:email,site_url:location.origin}); }
 
 function slugify(s){ return TT.slugify(s); }
 function readingTime(html){ return TT.readMins(html); }
@@ -425,18 +408,19 @@ function expandRoster(){
 }
 function gotoPlayerCard(slug,tab){
   const section=document.getElementById('franchise'); if(!section) return;
+  step('#franchise');   // Back returns to the article, at the same line
   const btn=section.querySelector('.tab[data-tab="'+tab+'"]'); if(btn) btn.click();   // open the right tab (Roster/Legends)
   if(tab==='f-roster') expandRoster();   // the card might be behind "Show the full roster"
   function reveal(){
     const card=section.querySelector('[data-card="'+slug+'"]');
     if(!card) return false;
-    card.scrollIntoView({behavior:SMOOTH,block:'center'});
+    jumpTo(card,{mid:true}); focusOn(card);
     card.classList.add('card-flash'); setTimeout(function(){ card.classList.remove('card-flash'); },2000);
     return true;
   }
   if(reveal()) return;
-  if(tab==='f-roster' && typeof loadRoster==='function'){ Promise.resolve(loadRoster()).then(function(){ setTimeout(reveal,140); }); }
-  else setTimeout(reveal,220);
+  jumpTo(section);   // the cards aren't there yet
+  if(tab==='f-roster') loadRoster().then(reveal);
 }
 
 function buildTags(){
@@ -449,6 +433,7 @@ function buildTags(){
     row.appendChild(b);
   });
 }
+function showAllPosts(){ document.getElementById('postSearch').value=''; document.querySelector('.tag-chip').click(); }   // the first chip is "All"
 function applyFilter(){
   const q=(document.getElementById('postSearch').value||'').toLowerCase().trim();
   let shown=0;
@@ -463,155 +448,76 @@ function applyFilter(){
   document.querySelectorAll('.list-year').forEach(el=>{ el.style.display=(activeCat==='All'&&!q)?'':'none'; });
 }
 
-function onPostHash(){
-  if(blogBooting||!posts.length) return;
-  const i=postIndexFromHash(), want=i>=0?i:0;
-  if(want!==current) renderPost(want,false,false);
+/* ============ BACK, FORWARD, RELOAD: SAME POST, SAME LINE ============
+   A browser remembers a place as "so many pixels from the top". Here that misses, because scores,
+   roster and comments come in one after the other. So the homepage remembers its places itself,
+   one for every step in the history (state.id): what stood under the menu, as the way there from
+   the section inwards, each with its distance from the menu. Plus the open tabs. */
+history.scrollRestoration='manual';
+let places={}, here=(history.state||{}).id||0, waiting=null, lastY=0;   // here = the step that's on the screen
+try{ places=JSON.parse(sessionStorage.getItem('tt_places'))||{}; }catch(e){}
+function note(more,url){   // changes the step we're on
+  const s=Object.assign({},history.state,more); s.id=here=s.id||Date.now();
+  history.replaceState(s,'',url);
 }
-window.addEventListener('popstate',onPostHash);
-window.addEventListener('hashchange',onPostHash);
+step=function(url,more){   // a new one; Back returns from it to where we are now
+  keepPlace(); history.pushState(Object.assign({},history.state,more,{id:here=Date.now()}),'',url);
+};
+function keepPlace(){
+  if(!here||waiting&&waiting===endJump) return;   // nothing open yet, or still on the way back to the place we know
+  const bar=stuckHeight(), way=[]; let el=null;
+  if(window.pageYOffset>4) for(let y=bar+8;y<bar+160;y+=24){   // the smallest thing in the first lines under the menu
+    let e=document.elementsFromPoint(window.innerWidth/2,y).find(e=>e.closest('main,footer')&&getComputedStyle(e).display!=='inline');
+    if(e&&listBox.contains(e)) e=listBox;   // (the list scrolls on its own)
+    if(e&&(!el||e.offsetHeight<el.offsetHeight)) el=e;
+  }
+  for(;el&&el!==document.body;el=el.parentNode) way.unshift([el.id||[].indexOf.call(el.parentNode.children,el),Math.round(el.getBoundingClientRect().top-bar)]);
+  places[here]={way:way,tabs:[...document.querySelectorAll('.tab.active')].map(b=>b.id),all:!!document.querySelector('#rosterGrid:not(.collapsed)>:nth-child(9)')};
+  try{ sessionStorage.setItem('tt_places',JSON.stringify(places)); }catch(e){ history.scrollRestoration='auto'; }   // no storage: then the browser does it
+}
+function backToPlace(){
+  const p=places[here]; if(!p) return null;
+  jumpTo(function(){
+    let el=null, gap=0, n=0;
+    for(;n<p.way.length;n++){
+      const key=p.way[n][0], next=typeof key==='string'?document.getElementById(key):el&&el.children[key];
+      if(!next||!next.getClientRects().length) break;
+      el=next; gap=p.way[n][1];
+    }
+    if(el&&n<p.way.length) gap=Math.max(gap,60-el.offsetHeight);   // the rest is still loading: stay inside of what's there
+    return [el,gap];
+  },{now:true});
+  waiting=endJump;
+  return p;
+}
+const cameBack=backToPlace();   // after a reload, or back from another page
+window.addEventListener('pagehide',keepPlace);
+document.addEventListener('visibilitychange',function(){ if(document.hidden) keepPlace(); });
+window.addEventListener('pageshow',function(e){ if(e.persisted) backToPlace(); });
+
+/* A step without our note is an address on this page that was typed in, or clicked inside an
+   article: that one is a jump. */
+window.addEventListener('popstate',function(){
+  if(blogBooting||!posts.length) return;
+  const was=history.state, i=postIndexFromHash();
+  if(!was) window.scrollTo(0,lastY);   // (Firefox and Safari have jumped there already)
+  keepPlace();
+  if(was){
+    note();   // (here = this step)
+    const want=i>=0?i:posts.findIndex(p=>p.slug===was.post);
+    if(want>=0 && want!==current) renderPost(want,false,false);
+    setView(was.view||'read');
+    backToPlace();
+  } else if(i>=0) renderPost(i,true);
+  else {
+    const el=document.getElementById(location.hash.slice(1)); if(el) jumpTo(el,{now:true});
+    note({post:posts[current].slug,view:blogView});
+  }
+});
 function postIndexFromHash(){
   const m=(location.hash||'').match(/#\/post\/(.+)$/); if(!m) return -1;
   const s=decodeURIComponent(m[1]); return posts.findIndex(p=>p.slug===s);
 }
-function shareUrl(p){
-  // Prefer the post's own page (generated at deploy time by build-pages.js) — it
-  // carries a real title/photo link preview. Hash URL is the from-disk fallback.
-  if(/^https?:$/.test(location.protocol)) return location.origin+'/post/'+p.slug+'/';
-  return location.origin+location.pathname+'#/post/'+p.slug;
-}
-function buildShare(p){
-  const url=encodeURIComponent(shareUrl(p)), text=encodeURIComponent(p.title+' — Tatum Time');
-  // native share sheet where the browser has one (phones, mostly)
-  const native=navigator.share?`<button class="share-btn" id="shareNative" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg></button>`:'';
-  document.getElementById('shareRow').innerHTML=`
-    <span class="share-lbl">Share</span>${native}
-    <a class="share-btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${text}&url=${url}" aria-label="Share on X" title="Share on X">𝕏</a>
-    <a class="share-btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${url}" aria-label="Share on Facebook" title="Share on Facebook">f</a>
-    <a class="share-btn" target="_blank" rel="noopener" href="https://www.threads.net/intent/post?text=${text}%20${url}" aria-label="Share on Threads" title="Share on Threads"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></svg></a>
-    <button class="share-btn" id="copyBtn" aria-label="Copy link" title="Copy link">🔗</button>`;
-  const cb=document.getElementById('copyBtn');
-  cb.onclick=()=>{ const t=shareUrl(p); const done=()=>{cb.textContent='✓';setTimeout(()=>cb.textContent='🔗',1500);};
-    if(navigator.clipboard){ navigator.clipboard.writeText(t).then(done).catch(done); } else { done(); } };
-  const ns=document.getElementById('shareNative');
-  if(ns) ns.onclick=()=>{ navigator.share({title:p.title,text:p.title+' — Tatum Time',url:shareUrl(p)}).catch(()=>{}); };
-}
-
-let currentCommentSlug=null;
-function chead(){ return { apikey:commentsConfig.anonKey, Authorization:'Bearer '+commentsConfig.anonKey }; }
-function commentWhen(iso){
-  const d=new Date(iso); if(isNaN(d)) return '';
-  const mins=Math.round((Date.now()-d.getTime())/60000);
-  if(mins<1) return 'just now';
-  if(mins<60) return mins+' min ago';
-  const hrs=Math.round(mins/60); if(hrs<24) return hrs+' hr'+(hrs>1?'s':'')+' ago';
-  return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-}
-function escHtml(s){ return TT.esc(s); }
-/* run fn once el is within ~900px of the screen (comments + reactions sit far
-   below the fold - no reason to hit Supabase until a reader heads that way) */
-let nearIO=null;
-function whenNear(el,fn){
-  if(nearIO){ nearIO.disconnect(); nearIO=null; }
-  if(!el||!('IntersectionObserver' in window)){ fn(); return; }
-  nearIO=new IntersectionObserver(function(es){
-    if(es.some(function(e){ return e.isIntersecting; })){ nearIO.disconnect(); nearIO=null; fn(); }
-  },{rootMargin:'900px 0px'});
-  nearIO.observe(el);
-}
-function loadComments(slug){
-  currentCommentSlug=slug;
-  const note=document.getElementById('commentsNote'), form=document.getElementById('cform'), list=document.getElementById('clist');
-  list.innerHTML='';
-  if(!commentsReady()){
-    form.style.display='none';
-    note.style.display='block';
-    note.innerHTML='💬 Comments aren’t switched on yet. Follow <strong>SETUP-COMMENTS.txt</strong> to connect the free comment database — fans will then be able to reply right here under each post, no account needed.';
-    return;
-  }
-  note.style.display='none'; form.style.display='grid';
-  list.innerHTML='<div class="cempty">Loading comments…</div>';
-  const q=commentsConfig.url+'/rest/v1/comments?select=name,body,created_at&post_slug=eq.'+encodeURIComponent(slug)+(commentsConfig.moderated?'&approved=eq.true':'')+'&order=created_at.asc';
-  fetch(q,{headers:chead()}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(rows=>{
-    if(slug!==currentCommentSlug) return; // user navigated away
-    renderComments(rows);
-  }).catch(()=>{ if(slug===currentCommentSlug) list.innerHTML='<div class="cempty">Couldn’t load comments right now.</div>'; });
-}
-function renderComments(rows){
-  const list=document.getElementById('clist');
-  if(!rows||!rows.length){ list.innerHTML='<div class="cempty">No comments yet — be the first to weigh in. 🍀</div>'; return; }
-  list.innerHTML=rows.map(c=>'<div class="citem"><div class="chead"><span class="cwho">'+escHtml(c.name||'Anonymous')+'</span><span class="cwhen">'+commentWhen(c.created_at)+'</span></div><div class="cbody">'+escHtml(c.body)+'</div></div>').join('');
-}
-function postComment(ev){
-  ev.preventDefault();
-  if(!commentsReady()) return false;
-  const nameEl=document.getElementById('cname'), bodyEl=document.getElementById('cbody');
-  const btn=document.getElementById('cbtn'), status=document.getElementById('cstatus');
-  const name=(nameEl.value||'').trim().slice(0,40)||'Anonymous';
-  const body=(bodyEl.value||'').trim();
-  if(!body){ status.textContent='Write something first.'; return false; }
-  const slug=currentCommentSlug;
-  btn.disabled=true; status.textContent='Posting…';
-  fetch(commentsConfig.url+'/rest/v1/comments',{
-    method:'POST',
-    headers:Object.assign({'Content-Type':'application/json',Prefer:'return=minimal'},chead()),
-    body:JSON.stringify({post_slug:slug,name:name,body:body})
-  }).then(r=>{
-    if(!r.ok) return Promise.reject(r.status);
-    bodyEl.value='';
-    status.textContent=commentsConfig.moderated?'Thanks! Your comment will appear once Dan approves it. 💚':'Thanks! 💚';
-    setTimeout(()=>{ if(currentCommentSlug===slug) status.textContent=''; },commentsConfig.moderated?6000:3000);
-    loadComments(slug);
-    notifyNewComment(name,body,slug);   // email Dan about the new comment
-  }).catch(()=>{ status.textContent='Couldn’t post — try again.'; })
-   .finally(()=>{ btn.disabled=false; });
-  return false;
-}
-
-/* ---- emoji reactions on posts (Supabase, no login) ---- */
-const REACTIONS=['🍀','🔥','💚','🙌','😤'];
-function reactKey(slug){ return 'tt_react_'+slug; }
-function myReactions(slug){ try{ return JSON.parse(localStorage.getItem(reactKey(slug))||'[]'); }catch(e){ return []; } }
-function renderReactions(slug,counts){
-  const bar=document.getElementById('reactBar'); if(!bar) return;
-  const mine=myReactions(slug);
-  bar.innerHTML='<span class="react-lbl">React</span>'+REACTIONS.map(function(e){
-    const active=mine.indexOf(e)>-1?' active':'';
-    return '<button class="react-btn'+active+'" type="button" onclick="react(event,\''+escHtml(slug)+'\',\''+e+'\')"><span class="re">'+e+'</span><span class="rc">'+(counts[e]||0)+'</span></button>';
-  }).join('');
-}
-function loadReactions(slug){
-  const bar=document.getElementById('reactBar'); if(!bar) return;
-  bar.style.display='none';   // stay hidden until the reactions table confirms it's set up
-  if(!commentsReady()) return;
-  fetch(commentsConfig.url+'/rest/v1/reactions?select=emoji&post_slug=eq.'+encodeURIComponent(slug),{headers:chead()})
-    .then(function(r){ return r.ok?r.json():Promise.reject(); })
-    .then(function(rows){
-      if(slug!==currentCommentSlug) return;   // navigated away
-      const c={}; REACTIONS.forEach(function(e){ c[e]=0; });
-      rows.forEach(function(r){ if(c[r.emoji]!=null) c[r.emoji]++; });
-      bar.style.display='';
-      renderReactions(slug,c);
-    }).catch(function(){ bar.style.display='none'; });
-}
-function react(ev,slug,emoji){
-  if(!commentsReady()) return;
-  const mine=myReactions(slug);
-  if(mine.indexOf(emoji)>-1) return;   // one of each per person (per browser)
-  const btn=ev&&ev.currentTarget, rc=btn&&btn.querySelector('.rc');   // optimistic bump, undone if the save fails
-  const bump=d=>{ if(rc) rc.textContent=String(Math.max(0,parseInt(rc.textContent||'0',10)+d)); };
-  if(btn){ if(btn.disabled) return; btn.disabled=true; btn.classList.add('active'); bump(1); }
-  fetch(commentsConfig.url+'/rest/v1/reactions',{
-    method:'POST',
-    headers:Object.assign({'Content-Type':'application/json',Prefer:'return=minimal'},chead()),
-    body:JSON.stringify({post_slug:slug,emoji:emoji})
-  }).then(function(r){
-    if(!r.ok) return Promise.reject();
-    const m=myReactions(slug); if(m.indexOf(emoji)<0){ m.push(emoji); try{ localStorage.setItem(reactKey(slug),JSON.stringify(m)); }catch(e){} }
-  }).catch(function(){ if(btn){ btn.classList.remove('active'); bump(-1); } })
-    .finally(function(){ if(btn) btn.disabled=false; });
-}
-
 /* ----- live schedule via ESPN public feed ----- */
 /* ESPN's resizer: an 80px logo is ~4KB vs ~50KB for the 500px original */
 function teamLogo(abbr){ return 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/'+(abbr||'').toLowerCase()+'.png&w=80&h=80'; }
@@ -628,7 +534,13 @@ function parseGame(ev){
 }
 function scoreOf(t){ const v=t.score; if(v==null) return null; return typeof v==='object'?+(v.displayValue??v.value):+v; }
 function fmtDate(iso){ const d=new Date(iso); return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
-function fmtDateTime(iso){ const d=new Date(iso); return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
+/* tip-off on the visitor's own clock. Where that isn't Boston's, the time zone is added: "7:00 PM PST" */
+function tipOff(ev){
+  if(ev.timeValid===false) return 'TBD';
+  const d=new Date(ev.date), o={hour:'numeric',minute:'2-digit'}, clock=z=>d.toLocaleTimeString('en-US',Object.assign({},o,z));
+  if(clock()!==clock({timeZone:'America/New_York'})) o.timeZoneName='short';
+  return d.toLocaleTimeString(undefined,o);
+}
 
 /* ---- cached fetch (sessionStorage; avoids re-hitting ESPN on every navigation) ---- */
 const inflight={};   // url -> pending promise, so parallel callers share one request
@@ -711,7 +623,7 @@ function showGameDay(ev){
     const g=parseGame(ev), comp=g.comp||{};
     const oppName=g.opp.team.shortDisplayName||g.opp.team.displayName||'';
     const abbr=g.opp.team.abbreviation||'';
-    const time=new Date(ev.date).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+    const time=tipOff(ev);
     const bc=((comp.broadcasts||[]).map(x=>x.media&&x.media.shortName).filter(Boolean))[0]||((comp.geoBroadcasts||[]).map(x=>x.media&&x.media.shortName).filter(Boolean))[0]||'';
     const venue=(comp.venue&&comp.venue.fullName)||'';
     const tm=document.getElementById('gdTeams');
@@ -725,6 +637,7 @@ function showGameDay(ev){
   }catch(e){ html=''; }
   const mt=document.getElementById('gdMatch'); if(mt) mt.innerHTML=html;
   bar.style.display='';
+  setStick(); if(window.ResizeObserver) new ResizeObserver(setStick).observe(bar);
   // it's game day → the countdown lives in this banner, so hide the standalone shot-clock bar
   const sb=document.querySelector('.shotclock-bar'); if(sb) sb.style.display='none';
   const done=(function(){ try{ const c=ev.competitions&&ev.competitions[0]; return !!(c&&c.status&&c.status.type&&c.status.type.completed); }catch(e){ return false; } })();
@@ -743,6 +656,8 @@ function showGameDay(ev){
     a.addEventListener('pause',()=>setThemeUI(false));
   }
 }
+/* the post list and the browser's own jumps (Tab key, search in the page) stay clear of the bar too */
+function setStick(){ document.documentElement.style.setProperty('--stick',stuckHeight()+'px'); }
 function startTheme(){
   const a=themeEl(); if(!a) return;
   a.volume=0.55;
@@ -906,6 +821,19 @@ async function fillTicker(last){
   bar.style.display='block';
 }
 
+/* Dan's post about a finished game: from the days right after it, about this opponent, and with
+   the final score in it, this game's box score button, or the opponent in the headline */
+const TEAM_NICK={Cavaliers:'cavs',Mavericks:'mavs',Timberwolves:'wolves','76ers':'sixers','Trail Blazers':'blazers'};
+function postAbout(ev){
+  const g=parseGame(ev), b=scoreOf(g.bos), o=scoreOf(g.opp), t=g.opp.team||{};
+  if(!(g.status&&g.status.type&&g.status.type.completed)||b==null||o==null) return null;
+  const names=[t.shortDisplayName,t.location,TEAM_NICK[t.shortDisplayName]].filter(Boolean).map(normName), named=x=>names.some(n=>x.indexOf(n)>-1);
+  const day=dateNum(TT.todayET(new Date(ev.date))), score=new RegExp('(^|\\D)('+b+'\\s?[-\\u2013]\\s?'+o+'|'+o+'\\s?[-\\u2013]\\s?'+b+')(?!\\d)');
+  return posts.filter(function(p){
+    const late=Math.round((dateNum(p.date)-day)/864e5), text=postNorm(p);
+    return late>=0&&late<=3&&named(text)&&(score.test(text)||p.body.indexOf('gameId/'+ev.id)>-1||(late<2&&/^(Recap|Milestone)$/.test(p.cat)&&named(normName(p.title))));
+  }).pop()||null;   // the first one, if he wrote several
+}
 function renderSchedList(events){
   const box=document.getElementById('schedList'); if(!box) return;
   if(!events||!events.length){ box.className=''; box.innerHTML='<div class="no-results">No games to show yet - the '+comingSeason()+' schedule is on the way. ☘️</div>'; return; }
@@ -922,17 +850,17 @@ function renderSchedList(events){
     const venue=(comp.venue&&comp.venue.fullName)||'';
     let res;
     if(done){ const bs=scoreOf(g.bos),os=scoreOf(g.opp),win=bs>os; res='<div class="cal-res '+(win?'ww':'ll')+'">'+(win?'W':'L')+' '+bs+'-'+os+'</div>'; }
-    else { res='<div class="cal-res up">'+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</div>'; }
+    else { res='<div class="cal-res up">'+tipOff(ev)+'</div>'; }
     const foot=(bcast||note)?('<div class="cal-foot">'+(note?'<span class="cal-note">'+shortNote(note)+'</span>':'')+(bcast?'<span class="cal-tv">📺 '+escHtml(bcast)+'</span>':'')+'</div>'):'';
-    const card=document.createElement(url?'a':'div'); card.className='cal-card';
-    if(url){ card.href=url; card.target='_blank'; card.rel='noopener'; }
+    const card=document.createElement('div'), post=postAbout(ev); card.className='cal-card';
     card.title=[venue,note].filter(Boolean).join(' · ');
-    card.innerHTML=
+    card.innerHTML=(url?'<a class="cal-game" href="'+escHtml(url)+'" target="_blank" rel="noopener">':'<div class="cal-game">')+
       '<div class="cal-top">'+d.toLocaleDateString(undefined,{month:'short'})+'</div>'+
       '<div class="cal-day">'+d.getDate()+'</div>'+
       '<div class="cal-dow">'+d.toLocaleDateString(undefined,{weekday:'short'})+'</div>'+
       '<div class="cal-match"><span class="cal-vs">'+(g.home?'vs':'@')+'</span><img src="'+teamLogo(abbr)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'"><b>'+escHtml(opp)+'</b></div>'+
-      res+foot;
+      res+foot+(url?'</a>':'</div>')+
+      (post?'<a class="cal-post" href="/post/'+post.slug+'/" data-post="'+escHtml(post.slug)+'" title="'+escHtml(post.title)+'">📝 Dan’s post</a>':'');
     return card;
   }
   // one month at a time with ‹ › arrows, instead of the whole season at once
@@ -1196,7 +1124,7 @@ function fanBars(host,options,counts,total,winnerId,youId){
       '<span class="tr-name'+(o.id===winnerId?' correct':'')+'"><b>'+escHtml(o.label)+'</b>'+(o.id===youId?'<span class="tr-you">← you</span>':'')+'</span>'+
       '<span class="tr-bar"><span class="tr-fill" style="width:'+pct+'%"></span></span>'+
       '<span class="tr-pct">'+pct+'%</span></div>';
-  }).join('');
+  }).join('')+'<div class="fan-total">'+total+(total===1?' vote':' votes')+' so far</div>';
 }
 /* pick'em on the NEXT game card */
 function renderPickem(ev){
@@ -1247,7 +1175,7 @@ function addLastFan(ev,g){
       (tot?' <span>· season '+w+'/'+tot+'</span>':'')+'</div>'+
       '<div class="fan-note" id="pkAcc"></div>';
   }
-  if(fresh) inner+='<div class="fan-lbl"'+(mine?' style="margin-top:12px"':'')+'>🏅 Player of the Game - fan vote</div><div id="potgBox" class="fan-note">Loading the box score…</div>';
+  if(fresh) inner+='<div class="fan-lbl"'+(mine?' style="margin-top:12px"':'')+'>🏅 Player of the Game - fan vote</div><div id="potgBox" class="fan-note">'+POTG_WAIT+'</div>';
   div.innerHTML=inner; card.appendChild(div);
   if(mine){
     fanCounts('pickem',ev.id).then(function(res){
@@ -1257,6 +1185,10 @@ function addLastFan(ev,g){
   }
   if(fresh) initPotg(ev);
 }
+/* until the box score is there: an empty ballot of about the same size. It loads just before the vote
+   comes into view, and the blog below must not slide down right when somebody wants to tap on it. */
+const POTG_NOTE='Everyone who played, best game first.';
+const POTG_WAIT='<div class="potg-note">'+POTG_NOTE+'</div><div class="potg-grid" aria-hidden="true">'+'<span class="fan-btn">&nbsp;<span class="st">&nbsp;</span></span>'.repeat(12)+'</div>';
 function initPotg(ev){
   const box=document.getElementById('potgBox'); if(!box) return;
   let mine=null; try{ mine=localStorage.getItem('tt_potg_'+ev.id); }catch(e){}
@@ -1279,7 +1211,7 @@ function initPotg(ev){
   }
   onceNear(box,function(){
     loadGameBox(ev.id).then(function(g){
-      ballot(g.players.map(function(p){ return {name:p.name,line:TT.statBits(p,4).map(function(b){ return b.replace(/ /g,'\u00a0'); }).join('\u00a0· ')}; }),'Everyone who played, best game first.');
+      ballot(g.players.map(function(p){ return {name:p.name,line:TT.statBits(p,4).map(function(b){ return b.replace(/ /g,'\u00a0'); }).join('\u00a0· ')}; }),POTG_NOTE);
     }).catch(function(){   // no box score (yet): the whole roster, so nobody is left out
       return cachedFetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bos/roster',30).then(function(data){
         const players=(data.athletes||[]).map(function(a){ return {name:a.displayName,salary:(a.contracts&&a.contracts[0]&&a.contracts[0].salary)||0}; })
@@ -1593,7 +1525,7 @@ function renderLast(ev){
   const g=parseGame(ev), bs=scoreOf(g.bos), os=scoreOf(g.opp), win=bs>os;
   if(bs==null||os==null||isNaN(bs)||isNaN(os)){ renderLast(null); return; }
   const opp=g.opp.team.shortDisplayName||g.opp.team.displayName;
-  const url=gamePageUrl(ev);
+  const url=gamePageUrl(ev), post=postAbout(ev);
   card.innerHTML=`
     <div class="sc-card-top"><span class="sc-card-label">Last Result</span><span class="wl ${win?'w':'l'}">${win?'W':'L'}</span></div>
     <div class="match">
@@ -1604,7 +1536,7 @@ function renderLast(ev){
       </div>
     </div>
     ${gameMeta(g)}
-    ${url?`<a class="score-link" href="${escHtml(url)}" target="_blank" rel="noopener">View full game page ↗</a>`:''}`;
+    <div class="score-links">${url?`<a class="score-link" href="${escHtml(url)}" target="_blank" rel="noopener">View full game page ↗</a>`:''}${post?`<a class="score-link" href="/post/${post.slug}/" data-post="${escHtml(post.slug)}">📝 Read Dan’s post on this game</a>`:''}</div>`;
   addLastFan(ev,g);   // pick'em result + Player of the Game vote
 }
 /* the season a fan is waiting for when no games are listed: in the summer that's the next one */
@@ -1619,7 +1551,7 @@ function renderNext(ev){
       <img src="${teamLogo(g.opp.team.abbreviation)}" alt="" class="opp-logo" onerror="this.style.visibility='hidden'">
       <div class="match-txt">
         <div class="score-line">${g.home?'vs':'@'} ${escHtml(opp)}</div>
-        <div class="g-date">${fmtDateTime(ev.date)}</div>
+        <div class="g-date">${new Date(ev.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · ${tipOff(ev)}</div>
       </div>
     </div>
     ${gameMeta(g)}`;
@@ -1869,7 +1801,7 @@ async function loadRoster(){
     rg.innerHTML='';
     players.forEach(p=>rg.appendChild(personCard(p)));
     // keep the homepage short: show the top 8, tuck the rest behind a button
-    if(players.length>8){
+    if(players.length>8 && !(cameBack&&cameBack.all)){
       rg.classList.add('collapsed');
       const more=document.getElementById('rosterMore');
       if(more){ more.style.display=''; more.querySelector('button').textContent='Show the full roster ('+players.length+' players) ▾'; }
@@ -1885,10 +1817,11 @@ document.addEventListener('keydown',e=>{
   if(['INPUT','TEXTAREA','SELECT'].includes(ae.tagName)||ae.isContentEditable||(ae.getAttribute&&ae.getAttribute('role')==='tab')) return;
   const r=document.getElementById('posts').getBoundingClientRect();
   const visible = r.top < window.innerHeight*0.65 && r.bottom > 0;   // only when the blog is on screen
-  if(!visible) return;
-  const nb=neighbors();
-  if(e.key==='ArrowLeft'  && nb.newer>=0) { e.preventDefault(); renderPost(nb.newer,false); }
-  if(e.key==='ArrowRight' && nb.older>=0) { e.preventDefault(); renderPost(nb.older,false); }
+  if(!visible||blogView!=='read') return;
+  const nb=neighbors(), to=e.key==='ArrowLeft'?nb.newer:nb.older; if(to<0) return;
+  e.preventDefault(); renderPost(to,false);
+  const rd=document.querySelector('.reader');   // far down in the old post: the new one starts at its top
+  if(rd.getBoundingClientRect().top<stuckHeight()) jumpTo(rd,{now:true,gap:READER_GAP});
 });
 function setNav(open){
   const n=document.getElementById('navlinks'), b=document.querySelector('.nav-toggle');
@@ -1898,8 +1831,6 @@ function toggleNav(){ setNav(!document.getElementById('navlinks').classList.cont
 function closeNav(){ setNav(false); }
 
 /* ============ "Read the latest" opens the newest post ============ */
-/* Everything else uses the browser's native anchor scroll + scroll-padding-top (in CSS),
-   which is smooth and offsets for the sticky nav without any fighting/jumping. */
 document.addEventListener('click',function(e){
   const a=e.target.closest('a[data-open-latest]'); if(!a) return;
   e.preventDefault(); closeNav(); renderPost(0,true);
@@ -1907,7 +1838,7 @@ document.addEventListener('click',function(e){
 
 /* ============ player-name links in posts → jump to their Franchise card ============ */
 document.addEventListener('click',function(e){
-  const a=e.target.closest('a[data-goto-player]'); if(!a) return;
+  const a=e.target.closest('a[data-goto-player]'); if(!a||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
   e.preventDefault();
   gotoPlayerCard(a.getAttribute('data-goto-player'), a.getAttribute('data-goto-tab')||'f-roster');
 });
@@ -1916,6 +1847,7 @@ document.addEventListener('click',function(e){
 const progEl=document.getElementById('readProgress'), topBtn=document.getElementById('toTop');
 let scrollTick=false;
 function updateScrollUi(){
+  lastY=window.scrollY;
   const art=document.querySelector('.reader-article');
   if(progEl&&art){
     const r=art.getBoundingClientRect();

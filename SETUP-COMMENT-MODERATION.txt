@@ -32,7 +32,7 @@ create policy "public can read approved comments"
    anon SELECT policy there instead.)
 
 STEP 2 - FLIP THE SWITCH IN THE SITE CODE
-  In index.html, find commentsConfig and change:
+  In js/talk.js, find commentsConfig and change:
 
     moderated:false     →     moderated:true
 

@@ -41,7 +41,7 @@
       .then(function(c){
         if(!c||!c.visits) return;
         // c.fans = different browsers. Not called fans here: that sounds like something to sign up for
-        el.textContent='\u{1F440} '+fmt(c.visits)+' visits from '+fmt(c.fans)+' people · '+fmt(c.today)+' today';
+        el.textContent='\u{1F440} '+fmt(c.visits)+' visits from '+fmt(c.fans)+' people'+(c.today>0?' · '+fmt(c.today)+' today':'');
         el.hidden=false;
       })
       .catch(function(){});   // table not set up yet: counter just stays hidden

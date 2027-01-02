@@ -1,61 +1,39 @@
 ============================================================
-  TATUM TIME — TURN ON COMMENTS (Giscus)
+  TATUM TIME - COMMENTS AND REACTIONS
 ============================================================
 
-Comments use a free tool called "giscus" that stores replies in
-your GitHub repository's Discussions. It's free, has no ads, and
-fans sign in with a free GitHub account to comment.
+They are switched on and running. There is nothing to set up.
+This file only says where everything is.
 
-Do this AFTER the site is already on GitHub (see START-HERE).
-Takes about 5 minutes.
+WHERE FANS FIND THEM
+  Under every post: in the reader on the homepage and on the
+  post's own page (/post/...). It's the same list in both places.
+  Nobody needs an account.
 
-------------------------------------------------------------
-STEP 1 — turn on Discussions for your repo
-------------------------------------------------------------
-1. Go to your repo on GitHub  ->  "Settings" tab.
-2. Scroll to "Features" and tick the "Discussions" checkbox.
+WHERE THEY ARE KEPT
+  In the free database at supabase.com, in the same project as the
+  fan votes and the trivia answers:
+    table "comments"   one row per comment
+    table "reactions"  one row per emoji
+  "post_slug" in a row is the end of that post's address.
 
-------------------------------------------------------------
-STEP 2 — install the giscus app
-------------------------------------------------------------
-1. Go to   https://github.com/apps/giscus
-2. Click "Install", choose your "tatum-time" repo, confirm.
+DELETING A COMMENT
+  supabase.com -> log in -> your project -> Table Editor ->
+  comments -> tick the row -> Delete. It's gone from the site
+  right away.
 
-------------------------------------------------------------
-STEP 3 — get your settings from giscus.app
-------------------------------------------------------------
-1. Go to   https://giscus.app
-2. In the "Repository" box, type:  your-username/tatum-time
-   (a green check appears if it's set up correctly).
-3. Under "Page ↔ Discussions Mapping", choose
-   "Discussion title contains a specific term".
-4. Under "Discussion Category", pick "Announcements".
-5. Scroll down to the "Enable giscus" box. You'll see code that
-   contains four values you need:
-        data-repo="..."
-        data-repo-id="..."
-        data-category="Announcements"
-        data-category-id="..."
+E-MAILS ABOUT NEW COMMENTS
+  EmailJS (emailjs.com) sends one for every new comment. {{post_url}}
+  in the template there is a link that opens the post right at its
+  comments.
 
-------------------------------------------------------------
-STEP 4 — paste those 4 values into the site
-------------------------------------------------------------
-1. Open  index.html  and search for:   giscusConfig
-2. You'll find this line:
-      const giscusConfig={ repo:"", repoId:"", category:"Announcements", categoryId:"", theme:"dark" };
-3. Fill in the blanks from giscus.app, for example:
-      const giscusConfig={
-        repo:"your-username/tatum-time",
-        repoId:"R_kgD...",
-        category:"Announcements",
-        categoryId:"DIC_kwD...",
-        theme:"dark"
-      };
-4. Save and re-upload index.html to GitHub.
+READING COMMENTS BEFORE THEY SHOW UP
+  Today they appear at once. To approve each one first:
+  SETUP-COMMENT-MODERATION.txt
 
-Done! A comment box now appears under every blog post, and each
-post keeps its own separate comment thread automatically.
-
-(Until you do this, posts show a small note saying comments
-aren't switched on yet — nothing looks broken.)
+FOR WHOEVER WORKS ON THE CODE
+  Everything is in js/talk.js: commentsConfig (database),
+  notifyConfig (EmailJS), comments, reactions, share buttons.
+  The keys in there are public on purpose, browsers need them.
+  BUILD-NOTES.txt says how the homepage and the post pages share it.
 ============================================================

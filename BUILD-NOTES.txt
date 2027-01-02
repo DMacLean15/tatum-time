@@ -49,7 +49,23 @@ SHARED CODE: js/shared.js
   TT.plainText(html)        (extra) tags stripped, entities decoded
 STYLES: css/article.css + css/fonts.css are written into every generated page by
   build-pages.js and loaded by the editor's preview. The homepage has its own copy
-  of the .article rules in index.html.
+  of the .article rules in index.html. css/talk.css (share buttons, reactions,
+  comments, "More from Tatum Time", newer/older) is written into the homepage and
+  the post pages.
+
+PAGE JUMPS, SHARE BUTTONS, REACTIONS, COMMENTS: js/talk.js
+  Loaded by the homepage and by every post page, so both work the same way.
+  - The parts have the same ids on both. The comment box exists once, in index.html
+    between <!--comments ...--> and <!--/comments-->; build-pages.js copies it to the
+    post pages (and stops the deploy if the two marks are gone).
+  - Every jump goes through jumpTo(): it lands right under the menu (and under the
+    green bar on game days) and stays there while scores, votes and photos are still
+    loading. Don't use scrollIntoView or smooth scrolling in CSS, both miss here.
+  - Links to a place on the page (#about, #comments) need nothing extra.
+  - Back, Forward and reload on the homepage: js/app.js remembers the places itself
+    (look for "BACK, FORWARD, RELOAD"). A new step in the history is made with
+    step(url), a change to the current one with note({...}), never with
+    history.pushState or replaceState.
 
 content/posts.json (built, never edit by hand)
   { posts: [ { slug, title, emoji, category, pinUntil, date, image,
@@ -58,7 +74,8 @@ content/posts.json (built, never edit by hand)
     the file from the headline when the post is created). Renaming a headline
     later no longer changes the URL. Two posts with the same slug: the older
     keeps it, the newer gets -2, -3 (logged as a WARNING) - add `slug:` to fix.
-  - html = Markdown rendered once at build; any # (h1) becomes h2.
+  - html = Markdown rendered once at build; any # (h1) becomes h2. Photos get their
+    width and height (addPhotoSizes), so the text doesn't move while they load.
   - hero = Featured Photo, else the first photo in the post.
   - Posts that aren't due yet are NOT in posts.json at all (see "Scheduled posts").
   - Skipped files are logged with the reason (no front matter / no title).
