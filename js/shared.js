@@ -65,24 +65,133 @@
     return src;
   }
 
-  /* YouTube links (and bare YouTube URLs) in a post -> embedded player */
+  /* YouTube links (and bare YouTube URLs) in a post -> embedded player.
+     A start time in the link (?t=170, &t=2m50s, ?start=170) is kept. */
   function youtubeId(url) { const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : null; }
-  function ytEmbed(id) { return '<div class="yt-embed"><iframe src="https://www.youtube.com/embed/' + id + '" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>'; }
+  function youtubeStart(url) {
+    const m = String(url || '').match(/[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?:&|#|$)/i);
+    return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+  }
+  function ytEmbed(id, start) { return '<div class="yt-embed"><iframe src="https://www.youtube.com/embed/' + id + (start ? '?start=' + start : '') + '" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>'; }
   function embedYouTube(html) {
     html = String(html || '');
-    html = html.replace(/<a[^>]*href="([^"]*(?:youtube\.com|youtu\.be)[^"]*)"[^>]*>.*?<\/a>/gi, function (full, href) { const id = youtubeId(href.replace(/&amp;/g,'&')); return id ? ytEmbed(id) : full; });
-    html = html.replace(/(^|[\s>])((?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)[A-Za-z0-9_\-?=&;%.]+)/gi, function (full, pre, url) { const id = youtubeId(url.replace(/&amp;/g,'&')); return id ? pre + ytEmbed(id) : full; });
+    html = html.replace(/<a[^>]*href="([^"]*(?:youtube\.com|youtu\.be)[^"]*)"[^>]*>.*?<\/a>/gi, function (full, href) { const u = href.replace(/&amp;/g,'&'), id = youtubeId(u); return id ? ytEmbed(id, youtubeStart(u)) : full; });
+    html = html.replace(/(^|[\s>])((?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)[A-Za-z0-9_\-?=&;%.]+)/gi, function (full, pre, url) { const u = url.replace(/&amp;/g,'&'), id = youtubeId(u); return id ? pre + ytEmbed(id, youtubeStart(u)) : full; });
     return html.replace(/<p>\s*(<div class="yt-embed">[\s\S]*?<\/div>)\s*<\/p>/gi, '$1');
   }
 
-  /* standalone photos -> <figure>, alt text as the caption (not auto-filled filenames) */
+  /* standalone photos -> <figure> with a caption: the alt text, else the title
+     (the editor used to offer both boxes). Auto-filled file names never count. */
   function captionImages(html) {
+    const read = function (img, name) {
+      const m = img.match(new RegExp('\\b' + name + '="([^"]*)"', 'i')), v = m ? m[1].trim() : '';
+      return /\.(jpe?g|png|gif|webp|avif)$/i.test(v) ? '' : v;
+    };
     return String(html || '').replace(/<p>\s*(<img[^>]*>)\s*<\/p>/gi, function (_, img) {
-      const am = img.match(/\balt="([^"]*)"/i);
-      let cap = am ? am[1].trim() : '';
-      if (cap && /\.(jpe?g|png|gif|webp|avif)$/i.test(cap)) cap = '';
+      const cap = read(img, 'alt') || read(img, 'title');
       return cap ? '<figure>' + img + '<figcaption>' + cap + '</figcaption></figure>' : '<figure>' + img + '</figure>';
     });
+  }
+
+  /* ==stat== shorthand -> green stat tag */
+  function pill(html) { return String(html || '').replace(/==([^=]+)==/g, '<span class="stat-pill">$1</span>'); }
+
+  /* the photo on top of a post: the Hero Photo field, else the first photo in the
+     article (one on its own line wins over one inside a paragraph) */
+  const ALONE = /<p>\s*<img[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/p>/i;
+  function heroOf(image, html) {
+    if (image && String(image).trim()) return String(image).trim();
+    const m = String(html || '').match(ALONE) || String(html || '').match(/<img[^>]*\bsrc="([^"]+)"[^>]*>/i);
+    return m ? m[1] : '';
+  }
+
+  /* The article the way readers see it: green stat tags, embedded videos, captions,
+     lazy photos, the box score button. ONE function for the homepage reader (app.js),
+     the post pages (build-pages.js) and the editor's preview (admin/tools.js), so all
+     three always agree. p = {html, image, gameLink}; attrs(src) may return replacement
+     attributes for a photo (smaller copies), or nothing to leave it as it is. */
+  function articleHtml(p, attrs) {
+    let body = embedYouTube(pill(p.html));
+    // a first photo that serves as the hero comes out of the text, so it isn't shown twice
+    if (!String(p.image || '').trim()) {
+      const m = body.match(ALONE);
+      if (m && m[1] === heroOf('', p.html)) body = body.replace(m[0], '');
+    }
+    body = captionImages(body).replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async" ');
+    if (attrs) body = body.replace(/<img\b([^>]*?)\bsrc="([^"]+)"/gi, function (m, pre, src) { const a = attrs(src.replace(/&amp;/g, '&')); return a ? '<img' + pre + a : m; });
+    const gl = String(p.gameLink || '').trim();
+    if (/^https?:\/\//i.test(gl)) body += '<a class="game-link" href="' + esc(gl) + '" target="_blank" rel="noopener">📊 See full game stats here ↗</a>';
+    return body;
+  }
+
+  /* Which part of a photo stays in view when it's cropped to a banner, as [x, y]
+     from 0 to 1. "Center" is what the editor saves when nobody picks anything, so
+     it means automatic: near the top, where the faces are. "Middle" is the real
+     middle. auto = how far down "automatic" looks, for frames that need another value. */
+  function focusXY(v, auto) {
+    const y = auto == null ? .15 : auto;
+    switch (String(v || '').toLowerCase()) {
+      case 'top': return [.5, 0];
+      case 'middle': return [.5, .5];
+      case 'bottom': return [.5, 1];
+      case 'left': return [0, y];
+      case 'right': return [1, y];
+      default: return [.5, y];
+    }
+  }
+  function focusPos(v) { return focusXY(v).map(function (n) { return Math.round(n * 100) + '%'; }).join(' '); }
+
+  /* Which post gets the big homepage spot (posts = newest first): always the newest,
+     unless a post is held there until a day that hasn't passed yet (pinUntil). */
+  function featuredIndex(posts) {
+    const today = todayET(), i = posts.findIndex(function (p) { const d = String(p.pinUntil || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today; });
+    return i < 0 ? 0 : i;
+  }
+
+  /* '26-'27 for any day from October 2026 to September 2027 */
+  function seasonLabel(now, shift) {
+    const d = now || new Date(), end = d.getFullYear() + (d.getMonth() >= 9 ? 1 : 0) + (shift || 0);
+    return "'" + String(end - 1).slice(2) + "-'" + String(end).slice(2);
+  }
+
+  /* ---- one game from ESPN's game summary file ----
+     The final score plus every Celtic who played, best game first. "Best" is Game
+     Score, John Hollinger's one-number rating of a box score line. null when the
+     file has no Boston box score (yet). Used by the fan vote and the editor. */
+  function boxScore(j) {
+    const comp = ((j && j.header && j.header.competitions) || [])[0] || {}, sides = comp.competitors || [];
+    const isBos = function (x) { return !!(x && x.team && x.team.abbreviation === 'BOS'); };
+    const bos = sides.filter(isBos)[0], opp = sides.filter(function (x) { return !isBos(x); })[0];
+    const boxes = (j && j.boxscore && j.boxscore.players) || [], box = boxes.filter(isBos)[0];
+    const sheet = box && box.statistics && box.statistics[0];
+    if (!bos || !opp || !sheet) return null;
+    const type = (comp.status && comp.status.type) || {}, L = sheet.labels || sheet.names || [];
+    const num = function (v) { const n = parseInt(v, 10); return isNaN(n) ? 0 : n; };
+    const pair = function (v) { const p = String(v || '').split('-'); return [num(p[0]), num(p[1])]; };
+    const players = (sheet.athletes || []).filter(function (a) { return a && a.athlete && !a.didNotPlay && (a.stats || []).length; }).map(function (a) {
+      const v = {}; L.forEach(function (k, i) { v[k] = a.stats[i]; });
+      const fg = pair(v.FG), tp = pair(v['3PT']), ft = pair(v.FT);
+      const p = { name: a.athlete.displayName || '', min: num(v.MIN), pts: num(v.PTS), reb: num(v.REB), ast: num(v.AST), stl: num(v.STL), blk: num(v.BLK), fg: fg, tp: tp, ft: ft };
+      p.rate = +(p.pts + .4 * fg[0] - .7 * fg[1] - .4 * (ft[1] - ft[0]) + .7 * num(v.OREB) + .3 * num(v.DREB) + p.stl + .7 * p.ast + .7 * p.blk - .4 * num(v.PF) - num(v.TO)).toFixed(1);
+      return p;
+    }).sort(function (a, b) { return b.rate - a.rate || b.min - a.min; });
+    const roster = function (b) { return ((((b || {}).statistics || [])[0] || {}).athletes || []).map(function (a) { return (a.athlete && a.athlete.displayName) || ''; }).filter(Boolean); };
+    return {
+      id: String((j.header && j.header.id) || ''), date: comp.date || '', done: !!type.completed, detail: type.shortDetail || '',
+      home: bos.homeAway === 'home', bos: num(bos.score), opp: num(opp.score), oppName: opp.team.name || opp.team.displayName || '',
+      players: players, names: boxes.reduce(function (all, b) { return all.concat(roster(b)); }, [])
+    };
+  }
+  /* a player's night in up to n short pieces: ['18 PTS', '11 REB', '6 AST', '4 BLK'] */
+  function statBits(p, n) {
+    const bits = [p.pts + ' PTS'];
+    if (p.reb) bits.push(p.reb + ' REB');
+    if (p.ast) bits.push(p.ast + ' AST');
+    const extra = [[p.stl, 'STL'], [p.blk, 'BLK']].filter(function (x) { return x[0] >= 2; }).sort(function (a, b) { return b[0] - a[0]; }).map(function (x) { return x.join(' '); });
+    if (p.tp[0] >= 3) extra.push(p.tp.join('/') + ' 3PT');
+    if (p.fg[1]) extra.push(p.fg.join('/') + ' FG');
+    if (bits.length === 1 && !p.pts && !extra.length) extra.push(p.min + ' MIN');
+    return bits.concat(extra).slice(0, n || 4);
   }
 
   /* plain text of rendered HTML: no tags, entities decoded, ==stat== markers unwrapped */
@@ -128,5 +237,6 @@
   }
 
   return { esc, slugify, fmtDisplayDate, todayET, isPublished, VARIANT_WIDTHS, imgVariant,
-           embedYouTube, captionImages, readMins, excerpt, shiftHeadings, plainText };
+           embedYouTube, captionImages, readMins, excerpt, shiftHeadings, plainText,
+           pill, heroOf, articleHtml, focusXY, focusPos, featuredIndex, seasonLabel, boxScore, statBits };
 });

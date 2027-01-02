@@ -73,14 +73,6 @@ function parseFile(raw) {
   return fields;
 }
 
-/* Featured Photo, else the first photo in the article (a photo on its own line
-   wins over one inside a paragraph) - the same rule the homepage uses */
-function heroOf(image, html) {
-  if (image && String(image).trim()) return String(image).trim();
-  const m = html.match(/<p>\s*<img[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/p>/i) || html.match(/<img[^>]*\bsrc="([^"]+)"[^>]*>/i);
-  return m ? m[1] : '';
-}
-
 const dateKey = d => { const iso = String(d || '').match(/^\d{4}-\d{2}-\d{2}/); if (iso) return iso[0]; const t = new Date(d); return isNaN(t) ? '' : t.toISOString().slice(0, 10); };
 
 function run() {
@@ -110,12 +102,12 @@ function run() {
       title: fm.title,
       emoji: fm.emoji || '\u{1F3C0}',
       category: fm.category || 'Recap',
-      featured: fm.featured === true,
+      pinUntil: fm.pinUntil || '',   // held in the big homepage spot until that day (TT.featuredIndex)
       date: fm.date || '',
       image: fm.image || '',
       imageFocus: fm.imageFocus || 'Center',
       gameLink: fm.gameLink || '',
-      hero: heroOf(fm.image, html),
+      hero: TT.heroOf(fm.image, html),
       readMins: TT.readMins(html),
       excerpt: TT.excerpt(html, 160) || fm.title,
       file: f,

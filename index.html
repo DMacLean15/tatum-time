@@ -212,8 +212,8 @@
   .kicker{font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:.72rem;color:var(--gold);margin-bottom:8px}
 
   /* ---------- BLOG READER ---------- */
-  .reader-layout{display:grid;grid-template-columns:285px 1fr;gap:30px;align-items:start}
-  @media(max-width:880px){.reader-layout{grid-template-columns:1fr}}
+  .reader-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:30px;align-items:start}   /* minmax(0,..): a wide post must never push the column past the screen */
+  @media(max-width:880px){.reader-layout{grid-template-columns:minmax(0,1fr)}}
   /* list thumbnails: real lazy <img> of the small WebP, emoji underneath if a photo fails */
   .pi-photo{position:relative;overflow:hidden}
   .pi-photo i,.pc-photo i{font-style:normal}
@@ -243,7 +243,7 @@
   .view-toggle button.on{background:linear-gradient(145deg,var(--green-glow),var(--green));color:#062a14}
   .view-toggle svg{display:block}
   .post-grid{display:none;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:4px}
-  .reader-layout.grid-mode{grid-template-columns:1fr}
+  .reader-layout.grid-mode{grid-template-columns:minmax(0,1fr)}
   .grid-mode .post-list,.grid-mode .reader{display:none}
   .grid-mode .post-grid{display:grid}
   .grid-mode .list-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
@@ -481,7 +481,7 @@
   .reader-hero-img{width:100%;aspect-ratio:2.2/1;max-height:360px;object-fit:cover;object-position:center;display:block;border-bottom:1px solid var(--line);background:#0a140f}
   /* photo thumbnail in the post list (falls back to the emoji tile) */
   /* featured-card photo on the homepage */
-  .hero-card .feat-thumb{width:100%;height:158px;object-fit:cover;border-radius:12px;margin:0 0 14px;border:1px solid var(--line);display:block}
+  .hero-card .feat-thumb{width:100%;height:auto;aspect-ratio:2.15/1;object-fit:cover;border-radius:12px;margin:0 0 14px;border:1px solid var(--line);display:block}
 
   /* ---------- FOOTER ---------- */
   footer{border-top:1px solid var(--line);padding:36px 0 28px;margin-top:10px}
@@ -809,6 +809,12 @@
   .fan-btns{display:flex;flex-wrap:wrap;gap:7px}
   .fan-btn{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:8px 13px;color:var(--txt);font-weight:700;font-size:.8rem;cursor:pointer;transition:.15s;font-family:inherit}
   .fan-btn:hover{border-color:var(--green-glow);background:rgba(22,196,91,.08)}
+  /* Player of the Game ballot: two columns, the night's stat line under each name */
+  .potg-note{margin-bottom:8px}
+  .potg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .potg-grid .fan-btn{border-radius:12px;text-align:left;padding:9px 12px;line-height:1.3;color:#fff}
+  #potgBars .tr-name{flex-basis:172px}
+  .potg-grid .st{display:block;margin-top:2px;font-size:.72rem;font-weight:600;color:var(--green-glow)}
   .fan-note{color:var(--muted);font-size:.82rem;margin-top:6px;line-height:1.5}
   .fan-good{color:var(--green-glow);font-weight:800}
   .fan-bad{color:#ff7a7a;font-weight:800}
@@ -1061,12 +1067,12 @@
       <div class="hero-stats">
         <div class="hstat"><b>18</b><span>Championships</span></div>
         <div class="hstat"><b id="statPosts">10+</b><span>Posts &amp; counting</span></div>
-        <div class="hstat"><b>'25–'26</b><span>Season covered</span></div>
+        <div class="hstat"><b><!--build:season-->'26-'27<!--/build:season--></b><span>Season covered</span></div>
       </div>
     </div>
     <div class="hero-card">
       <!--build:feat-img--><img id="feat-thumb" class="feat-thumb" alt="" style="display:none" sizes="(max-width:880px) 100vw, 420px"><!--/build:feat-img-->
-      <span class="tag">★ Featured Post</span>
+      <span class="tag" id="feat-tag"><!--build:feat-tag-->★ Latest Post<!--/build:feat-tag--></span>
       <h3 id="feat-title"><!--build:feat-title-->Latest from Tatum Time<!--/build:feat-title--></h3>
       <p id="feat-ex"><!--build:feat-ex--><!--/build:feat-ex--></p>
       <div class="meta">
@@ -1304,7 +1310,7 @@
     </div>
     <nav class="foot-cats" aria-label="Browse by category"><!--build:cats--><!--/build:cats--></nav>
     <div class="copy">
-      <span>© 2026 Tatum Time · Not affiliated with the Boston Celtics or the NBA.</span>
+      <span>© <!--build:year-->2027<!--/build:year--> Tatum Time · Not affiliated with the Boston Celtics or the NBA.</span>
       <span id="visitCount" class="visit-count" hidden></span>
       <span>Built with 💚 for the parquet.</span>
     </div>

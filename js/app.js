@@ -68,20 +68,6 @@ function isPublished(p){ return TT.isPublished(p.date); }
 function fmtDisplayDate(s){ return TT.fmtDisplayDate(s); }
 const listBox = document.getElementById('postList');
 
-/* ==stat== shorthand -> green stat pill */
-function pill(html){ return html.replace(/==([^=]+)==/g,'<span class="stat-pill">$1</span>'); }
-
-/* turn a CMS post (markdown + fields) into the internal {emoji,cat,date,title,body} shape */
-function focusPos(v){
-  switch(String(v||'').toLowerCase()){
-    case 'top': return '50% 0%';
-    case 'bottom': return '50% 100%';
-    case 'left': return '0% 50%';
-    case 'right': return '100% 50%';
-    default: return '50% 50%';   // Center
-  }
-}
-function captionImages(html){ return TT.captionImages(html); }
 /* Uploaded photos have small WebP copies made at deploy (build-images.js):
    -96 for list thumbnails, -480 for cards, -1200 for heroes and article photos. If a copy is
    missing, imgFallback() swaps back to the original; if that fails too, the
@@ -102,6 +88,8 @@ function setImg(el,src,w){
   el.onerror=function(){ imgFallback(el); };
   el.src=v;
 }
+/* photos crop to their frame around the post's focus point (TT.focusPos) */
+function posAttr(p){ return 'style="object-position:'+(p.focus||TT.focusPos())+'"'; }
 function imgTag(src,w,extra){
   const v=imgVariant(src,w), orig=v!==src?' data-orig="'+src+'"':'';
   return '<img src="'+v+'"'+orig+' onerror="imgFallback(this)" '+(extra||'')+'>';
@@ -115,28 +103,13 @@ function loadMarked(){
   return markedPromise;
 }
 function normalizePost(p){
-  let body = p.html || (window.marked ? marked.parse(p.body||'') : (p.body||''));
-  body = pill(body);
-  body = embedYouTube(body);
-  // Hero photo: the CMS "Featured Photo" field if set, otherwise the first photo in
-  // the article (pulled out of the body so it isn't shown twice). Old posts get a
-  // hero automatically from their first image.
-  let hero = (p.image||'').trim();
-  if(!hero){
-    const m = body.match(/<p>\s*<img[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/p>/i);
-    if(m){ hero = m[1]; body = body.replace(m[0], ''); }
-    else { const m2 = body.match(/<img[^>]*\bsrc="([^"]+)"[^>]*>/i); if(m2) hero = m2[1]; }
-  }
-  body = captionImages(body);
-  // photos inside articles load lazily so they never slow the first paint
-  body = body.replace(/<img\b(?![^>]*\bloading=)/gi,'<img loading="lazy" decoding="async" ');
-  body = body.replace(/<img\b([^>]*?)\bsrc="([^"]+)"/gi,function(m,pre,src){
-    const v=imgVariant(src,1200); return v===src?m:'<img'+pre+'src="'+v+'" data-orig="'+src+'" onerror="imgFallback(this)"';
+  // the same steps as the post pages (TT.articleHtml); photos use their small copies
+  const html = p.html || (window.marked ? marked.parse(p.body||'') : (p.body||''));
+  const body = TT.articleHtml({ html, image:p.image, gameLink:p.gameLink }, function(src){
+    const v=imgVariant(src,1200); return v===src?'':'src="'+v+'" data-orig="'+src+'" onerror="imgFallback(this)"';
   });
-  if(p.gameLink && /^https?:\/\//i.test(p.gameLink.trim())){
-    body += `<a class="game-link" href="${escHtml(p.gameLink.trim())}" target="_blank" rel="noopener">📊 See full game stats here ↗</a>`;
-  }
-  return { emoji:p.emoji||'🏀', cat:p.category||p.cat||'Post', date:p.date||'', title:p.title||'', body, hero, heroFocus:focusPos(p.imageFocus), featured:!!p.featured, readMins:p.readMins||0, slug:p.slug||'', excerpt:p.excerpt||'' };
+  const hero = TT.heroOf(p.image, html);
+  return { emoji:p.emoji||'🏀', cat:p.category||p.cat||'Post', date:p.date||'', title:p.title||'', body, hero, focus:TT.focusPos(p.imageFocus), pinUntil:p.pinUntil||'', readMins:p.readMins||0, slug:p.slug||'', excerpt:p.excerpt||'' };
 }
 
 function excerptFrom(html){
@@ -160,7 +133,7 @@ function buildList(){
     const it=document.createElement('a');
     it.className='post-item'; it.dataset.i=i;
     const thumb = p.hero
-      ? `<span class="pi-emoji pi-photo" style="${thumbStyle(i)}"><i>${p.emoji}</i>${imgTag(p.hero,96,'alt="" loading="lazy" decoding="async" width="42" height="42"')}</span>`
+      ? `<span class="pi-emoji pi-photo" style="${thumbStyle(i)}"><i>${p.emoji}</i>${imgTag(p.hero,96,'alt="" loading="lazy" decoding="async" width="42" height="42" '+posAttr(p))}</span>`
       : `<span class="pi-emoji" style="${thumbStyle(i)}">${p.emoji}</span>`;
     it.innerHTML=`${thumb}
       <span class="pi-text"><b>${escHtml(p.title)}</b><small>${p._new?'<span class="post-new">NEW</span>':''}${fmtDisplayDate(p.date)} · ${escHtml(p.cat)}</small></span>`;
@@ -176,7 +149,7 @@ function buildGrid(){
   box.innerHTML='';
   posts.forEach((p,i)=>{
     const c=document.createElement('a'); c.className='pc-card'; c.dataset.i=i;
-    const photo=p.hero?imgTag(p.hero,480,'alt="" loading="lazy" decoding="async" style="object-position:'+(p.heroFocus||'50% 50%')+'"'):'';
+    const photo=p.hero?imgTag(p.hero,480,'alt="" loading="lazy" decoding="async" '+posAttr(p)):'';
     c.innerHTML=`<span class="pc-photo" style="${thumbStyle(i)}">${p._new?'<span class="post-new">NEW</span>':''}<i>${p.emoji}</i>${photo}</span>
       <span class="pc-body"><span class="pc-cat">${escHtml(p.cat)}</span><b>${escHtml(p.title)}</b><small>${fmtDisplayDate(p.date)} · ${p.readMins} min read</small></span>`;
     linkPost(c,i,()=>setView('read'));
@@ -231,14 +204,15 @@ function linkPost(el,i,before){
 }
 
 function setFeatured(){
-  const fi=posts.findIndex(p=>p.featured); featuredIdx = fi>=0 ? fi : 0;   // pinned post, else newest
+  featuredIdx=TT.featuredIndex(posts);   // the newest post, unless one is held there (pinUntil)
   const f=posts[featuredIdx]; if(!f) return;
+  const g=document.getElementById('feat-tag'); if(g) g.textContent=featuredIdx?'★ Featured Post':'★ Latest Post';
   const t=document.getElementById('feat-title'); if(t) t.textContent=f.title;
   const e=document.getElementById('feat-ex'); if(e) e.textContent=f.excerpt||excerptFrom(f.body);
   const m=document.getElementById('feat-meta'); if(m) m.textContent=fmtDisplayDate(f.date)+' · '+f.cat;
   const fl=document.getElementById('featLink'); if(fl && !fl.dataset.wired){ fl.dataset.wired='1'; linkPost(fl,featuredIdx); }
   const th=document.getElementById('feat-thumb');
-  if(th){ if(f.hero){ setImg(th,f.hero,1200); th.alt=f.title; th.style.objectPosition=f.heroFocus||'50% 50%'; th.style.display='block'; } else { th.style.display='none'; th.removeAttribute('src'); } }
+  if(th){ if(f.hero){ setImg(th,f.hero,1200); th.alt=f.title; th.style.objectPosition=f.focus||TT.focusPos(); th.style.display='block'; } else { th.style.display='none'; th.removeAttribute('src'); } }
 }
 
 /* run one startup step; a failure is logged instead of taking the rest of the page down */
@@ -286,7 +260,7 @@ function renderPost(i, scroll, setHash=true){
   _tt.appendChild(_em); _tt.appendChild(document.createTextNode(' '+p.title));
   document.getElementById('readerMeta').textContent='Dan MacLean · '+fmtDisplayDate(p.date);
   const heroEl=document.getElementById('readerHero');
-  if(heroEl){ if(p.hero){ setImg(heroEl,p.hero,1200); heroEl.alt=p.title; heroEl.style.objectPosition=p.heroFocus||'50% 50%'; heroEl.style.display='block'; } else { heroEl.style.display='none'; heroEl.removeAttribute('src'); } }
+  if(heroEl){ if(p.hero){ setImg(heroEl,p.hero,1200); heroEl.alt=p.title; heroEl.style.objectPosition=p.focus||TT.focusPos(); heroEl.style.display='block'; } else { heroEl.style.display='none'; heroEl.removeAttribute('src'); } }
   document.getElementById('readerArticle').innerHTML=p.body;
   linkifyPlayers(document.getElementById('readerArticle'));
   document.getElementById('readTime').textContent='⏱ '+p.readMins+' min read';
@@ -328,7 +302,7 @@ function renderRelated(p){
     const i=posts.indexOf(x);
     const b=document.createElement('a'); b.className='rel-card';
     const thumb=x.hero
-      ? '<span class="rel-thumb pi-photo" style="'+thumbStyle(i)+'"><i>'+escHtml(x.emoji)+'</i>'+imgTag(x.hero,480,'alt="" loading="lazy" decoding="async"')+'</span>'
+      ? '<span class="rel-thumb pi-photo" style="'+thumbStyle(i)+'"><i>'+escHtml(x.emoji)+'</i>'+imgTag(x.hero,480,'alt="" loading="lazy" decoding="async" '+posAttr(x))+'</span>'
       : '<span class="rel-thumb" style="'+thumbStyle(i)+'">'+escHtml(x.emoji)+'</span>';
     b.innerHTML=thumb+'<span class="rel-body"><span class="rel-cat">'+escHtml(x.cat)+'</span><span class="rel-title">'+escHtml(x.title)+'</span><span class="rel-date">'+fmtDisplayDate(x.date)+'</span></span>';
     linkPost(b,i);
@@ -401,9 +375,6 @@ function notifyNewSubscriber(email){
   const params={ subscriber_email:email, site_url:location.origin };
   loadEmailJs().then(function(){ try{ emailjs.send(notifyConfig.serviceId,notifyConfig.subTemplateId,params,{publicKey:notifyConfig.publicKey}); }catch(e){} }).catch(function(){});
 }
-
-/* turn YouTube links in a post into an embedded player */
-function embedYouTube(html){ return TT.embedYouTube(html); }
 
 function slugify(s){ return TT.slugify(s); }
 function readingTime(html){ return TT.readMins(html); }
@@ -941,7 +912,7 @@ async function fillTicker(last){
 
 function renderSchedList(events){
   const box=document.getElementById('schedList'); if(!box) return;
-  if(!events||!events.length){ box.className=''; box.innerHTML='<div class="no-results">No games to show yet — the 2026–27 schedule is on the way. ☘️</div>'; return; }
+  if(!events||!events.length){ box.className=''; box.innerHTML='<div class="no-results">No games to show yet - the '+comingSeason()+' schedule is on the way. ☘️</div>'; return; }
   const isDone=ev=>{ const c=ev.competitions&&ev.competitions[0]; return !!(c&&c.status&&c.status.type&&c.status.type.completed); };
   function gameCard(ev){
     const g=parseGame(ev), comp=g.comp||{};
@@ -1199,7 +1170,8 @@ function renderTriviaResults(i,mine){
 /* ---- Game-Day Pick'em + Player of the Game (shared fan_picks table in
         Supabase; see SETUP-FAN-PICKS.txt). Pick'em: call the next game before
         tip-off, get graded automatically from the final score, build a streak
-        (stored per browser). POTG: vote the best player after each game.
+        (stored per browser). POTG: vote the best player after each game - the
+        buttons come from that game's box score (everyone who played, best first).
         Everything hides itself in the offseason. Test with ?fandemo=1. ---- */
 const PICK_OPTS=[
   {id:'w-big',label:'Celtics by 10+'},
@@ -1207,9 +1179,9 @@ const PICK_OPTS=[
   {id:'l',label:'Opponent wins'}
 ];
 function pickLabel(id){ const o=PICK_OPTS.find(function(x){ return x.id===id; }); return o?o.label:id; }
-function fanPost(kind,key,choice){
-  if(!commentsReady()) return;
-  fetch(commentsConfig.url+'/rest/v1/fan_picks',{
+function fanPost(kind,key,choice){   // resolves when the vote is in (or failed), so the tally shown next includes it
+  if(!commentsReady()) return Promise.resolve();
+  return fetch(commentsConfig.url+'/rest/v1/fan_picks',{
     method:'POST',
     headers:Object.assign({'Content-Type':'application/json',Prefer:'return=minimal'},chead()),
     body:JSON.stringify({kind:kind,key:String(key),choice:choice})
@@ -1237,17 +1209,17 @@ function renderPickem(ev){
   const key='tt_pick_'+ev.id;
   let mine=null; try{ mine=localStorage.getItem(key); }catch(e){}
   const div=document.createElement('div'); div.className='fan-block'; card.appendChild(div);
-  function locked(choice){
+  function locked(choice,sent){
     div.innerHTML='<div class="fan-lbl">🎯 Fan Pick\'em</div>'+
       '<div class="fan-note">Locked in: <b style="color:#fff">'+escHtml(pickLabel(choice))+'</b> - graded automatically after the final buzzer.</div>'+
       '<div class="fan-bars" id="pkBars"></div>';
-    fanCounts('pickem',ev.id).then(function(res){ fanBars(document.getElementById('pkBars'),PICK_OPTS,res.counts,res.total,null,choice); }).catch(function(){});
+    (sent||Promise.resolve()).then(function(){ return fanCounts('pickem',ev.id); }).then(function(res){ fanBars(document.getElementById('pkBars'),PICK_OPTS,res.counts,res.total,null,choice); }).catch(function(){});
   }
   if(mine){ locked(mine); return; }
   div.innerHTML='<div class="fan-lbl">🎯 Fan Pick\'em - your call?</div>'+
     '<div class="fan-btns">'+PICK_OPTS.map(function(o){ return '<button class="fan-btn" type="button" data-p="'+o.id+'">'+o.label+'</button>'; }).join('')+'</div>';
   div.querySelectorAll('.fan-btn').forEach(function(b){
-    b.onclick=function(){ try{ localStorage.setItem(key,b.dataset.p); }catch(e){} fanPost('pickem',ev.id,b.dataset.p); locked(b.dataset.p); };
+    b.onclick=function(){ try{ localStorage.setItem(key,b.dataset.p); }catch(e){} locked(b.dataset.p,fanPost('pickem',ev.id,b.dataset.p)); };
   });
 }
 /* pick result + POTG on the LAST game card */
@@ -1280,7 +1252,7 @@ function addLastFan(ev,g){
       (tot?' <span>· season '+w+'/'+tot+'</span>':'')+'</div>'+
       '<div class="fan-note" id="pkAcc"></div>';
   }
-  if(fresh) inner+='<div class="fan-lbl"'+(mine?' style="margin-top:12px"':'')+'>🏅 Player of the Game - fan vote</div><div id="potgBox" class="fan-note">Loading roster…</div>';
+  if(fresh) inner+='<div class="fan-lbl"'+(mine?' style="margin-top:12px"':'')+'>🏅 Player of the Game - fan vote</div><div id="potgBox" class="fan-note">Loading the box score…</div>';
   div.innerHTML=inner; card.appendChild(div);
   if(mine){
     fanCounts('pickem',ev.id).then(function(res){
@@ -1293,23 +1265,58 @@ function addLastFan(ev,g){
 function initPotg(ev){
   const box=document.getElementById('potgBox'); if(!box) return;
   let mine=null; try{ mine=localStorage.getItem('tt_potg_'+ev.id); }catch(e){}
-  function results(v){
+  function results(v,sent){
     box.innerHTML='<div class="fan-note" style="margin-top:0">Your vote: <b style="color:#fff">'+escHtml(v)+'</b></div><div class="fan-bars" id="potgBars"></div>';
-    fanCounts('potg',ev.id).then(function(res){
-      const names=Object.keys(res.counts).sort(function(a,b){ return res.counts[b]-res.counts[a]; }).slice(0,5);
+    (sent||Promise.resolve()).then(function(){ return fanCounts('potg',ev.id); }).then(function(res){
+      const all=Object.keys(res.counts).sort(function(a,b){ return res.counts[b]-res.counts[a]; }), names=all.slice(0,5);
+      if(res.counts[v]&&names.indexOf(v)<0) names.push(v);   // your own pick always shows
       fanBars(document.getElementById('potgBars'), names.map(function(n){ return {id:n,label:n}; }), res.counts, res.total, names[0], v);
     }).catch(function(){});
   }
   if(mine){ results(mine); return; }
-  cachedFetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bos/roster',30).then(function(data){
-    const players=(data.athletes||[]).map(function(a){ return {name:a.displayName,salary:(a.contracts&&a.contracts[0]&&a.contracts[0].salary)||0}; })
-      .sort(function(a,b){ return b.salary-a.salary; }).slice(0,10);
-    if(!players.length){ box.textContent='Roster unavailable right now.'; return; }
-    box.innerHTML='<div class="fan-btns">'+players.map(function(p){ return '<button class="fan-btn" type="button" data-n="'+escHtml(p.name)+'">'+escHtml(p.name)+'</button>'; }).join('')+'</div>';
+  function ballot(players,note){
+    box.innerHTML=(note?'<div class="potg-note">'+note+'</div>':'')+'<div class="potg-grid">'+players.map(function(p){
+      return '<button class="fan-btn" type="button" data-n="'+escHtml(p.name)+'">'+escHtml(p.name)+(p.line?'<span class="st">'+escHtml(p.line)+'</span>':'')+'</button>';
+    }).join('')+'</div>';
     box.querySelectorAll('.fan-btn').forEach(function(b){
-      b.onclick=function(){ const n=b.dataset.n; try{ localStorage.setItem('tt_potg_'+ev.id,n); }catch(e){} fanPost('potg',ev.id,n); results(n); };
+      b.onclick=function(){ const n=b.dataset.n; try{ localStorage.setItem('tt_potg_'+ev.id,n); }catch(e){} results(n,fanPost('potg',ev.id,n)); };
     });
-  }).catch(function(){ box.textContent='Roster unavailable right now.'; });
+  }
+  onceNear(box,function(){
+    loadGameBox(ev.id).then(function(g){
+      ballot(g.players.map(function(p){ return {name:p.name,line:TT.statBits(p,4).map(function(b){ return b.replace(/ /g,'\u00a0'); }).join('\u00a0· ')}; }),'Everyone who played, best game first.');
+    }).catch(function(){   // no box score (yet): the whole roster, so nobody is left out
+      return cachedFetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bos/roster',30).then(function(data){
+        const players=(data.athletes||[]).map(function(a){ return {name:a.displayName,salary:(a.contracts&&a.contracts[0]&&a.contracts[0].salary)||0}; })
+          .sort(function(a,b){ return b.salary-a.salary; });
+        if(!players.length) throw new Error('empty roster');
+        ballot(players);
+      });
+    }).catch(function(){ box.textContent='The vote is unavailable right now.'; });
+  });
+}
+/* One finished game's box score. ESPN's file is big (~48KB on the wire), so it's only
+   fetched once the vote is near the screen, and only the boiled-down version is kept. */
+const gameBoxes={};
+function loadGameBox(id){
+  if(!/^\d+$/.test(String(id))) return Promise.reject(new Error('not a real game'));   // ?fandemo
+  if(gameBoxes[id]) return gameBoxes[id];
+  const key='tt:box:'+id;
+  try{ const raw=sessionStorage.getItem(key); if(raw) return (gameBoxes[id]=Promise.resolve(JSON.parse(raw))); }catch(e){}
+  return (gameBoxes[id]=fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+id)
+    .then(function(r){ return r.ok?r.json():Promise.reject(new Error('http '+r.status)); })
+    .then(function(j){
+      const g=TT.boxScore(j); if(!g||!g.done||!g.players.length) throw new Error('no final box score yet');
+      try{ sessionStorage.setItem(key,JSON.stringify(g)); }catch(e){}
+      return g;
+    })
+    .catch(function(e){ delete gameBoxes[id]; throw e; }));
+}
+/* run fn once, when el is about to scroll into view (right away in old browsers) */
+function onceNear(el,fn){
+  if(!('IntersectionObserver' in window)){ fn(); return; }
+  const seen=new IntersectionObserver(function(es){ if(es.some(function(e){ return e.isIntersecting; })){ seen.disconnect(); fn(); } },{rootMargin:'500px 0px'});
+  seen.observe(el);
 }
 /* offseason preview: ?fandemo=1 fakes a finished win + a game tomorrow */
 function demoEvents(){
@@ -1605,9 +1612,11 @@ function renderLast(ev){
     ${url?`<a class="score-link" href="${escHtml(url)}" target="_blank" rel="noopener">View full game page ↗</a>`:''}`;
   addLastFan(ev,g);   // pick'em result + Player of the Game vote
 }
+/* the season a fan is waiting for when no games are listed: in the summer that's the next one */
+function comingSeason(){ const m=new Date().getMonth(); return TT.seasonLabel(null,m>3&&m<9?1:0); }
 function renderNext(ev){
   const card=document.getElementById('nextCard');
-  if(!ev){ card.innerHTML='<div class="sc-card-top"><span class="sc-card-label">Next Game</span></div><div class="match offseason"><div class="match-txt"><div class="score-line">Offseason ☘️</div><div class="g-date">2026–27 schedule coming soon</div></div></div>'; return; }
+  if(!ev){ card.innerHTML='<div class="sc-card-top"><span class="sc-card-label">Next Game</span></div><div class="match offseason"><div class="match-txt"><div class="score-line">Offseason ☘️</div><div class="g-date">'+comingSeason()+' schedule coming soon</div></div></div>'; return; }
   const g=parseGame(ev), opp=g.opp.team.shortDisplayName||g.opp.team.displayName;
   card.innerHTML=`
     <div class="sc-card-top"><span class="sc-card-label">Next Game</span></div>

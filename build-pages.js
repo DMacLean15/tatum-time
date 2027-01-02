@@ -52,8 +52,6 @@ const catInfo = c => CAT_INFO[c] || { h1:'Celtics ' + c, blurb:'Every Tatum Time
 /* JSON-LD inside <script>: '<' escaped so no field can close the tag */
 const ld = o => '<script type="application/ld+json">\n' + JSON.stringify(o).replace(/</g, '\\u003c') + '\n</script>';
 
-/* ---- the same body transforms the live site applies (see index.html) ---- */
-const pill = html => html.replace(/==([^=]+)==/g, '<span class="stat-pill">$1</span>');
 /* WebP copy from build-images.js, original photo as the fallback */
 function imgAttrs(src, w){
   const v = TT.imgVariant(src, w);
@@ -68,21 +66,11 @@ function absUrl(u){
 const isoOf = d => /^\d{4}-\d{2}-\d{2}/.test(String(d)) ? String(d).slice(0,10) : '';
 
 function normalize(p){
-  let body = TT.embedYouTube(pill(String(p.html || '')));
-  // the hero photo is shown above the article, so a first photo used as the hero
-  // comes out of the body (same rule as the homepage)
-  if (!(p.image || '').trim() && p.hero) {
-    const m = body.match(/<p>\s*<img[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/p>/i);
-    if (m && m[1] === p.hero) body = body.replace(m[0], '');
-  }
-  body = TT.captionImages(body);
-  body = body.replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async" ');
-  body = body.replace(/<img\b([^>]*?)\bsrc="([^"]+)"/gi, (m, pre, src) => TT.imgVariant(src.replace(/&amp;/g,'&'), 1200) === src.replace(/&amp;/g,'&') ? m : '<img' + pre + imgAttrs(src.replace(/&amp;/g,'&'), 1200));
-  const gl = String(p.gameLink || '').trim();
-  if (/^https?:\/\//i.test(gl)) body += `<a class="game-link" href="${esc(gl)}" target="_blank" rel="noopener">📊 See full game stats here ↗</a>`;
+  // the same steps as the homepage reader and the editor's preview (js/shared.js)
+  const body = TT.articleHtml(p, src => TT.imgVariant(src, 1200) === src ? '' : imgAttrs(src, 1200));
   return {
     slug: p.slug, title: p.title || '', cat: p.category || 'Post', date: p.date || '', emoji: p.emoji || '🏀',
-    hero: p.hero || '', body, excerpt: p.excerpt || '', readMins: p.readMins || 1, featured: p.featured === true,
+    hero: p.hero || '', body, excerpt: p.excerpt || '', readMins: p.readMins || 1, focus: TT.focusPos(p.imageFocus), pinUntil: p.pinUntil || '',
     text: (p.title || '') + ' ' + TT.plainText(p.html)
   };
 }
@@ -195,95 +183,7 @@ function linkPlayers(html, players){
 }
 
 /* Shared page chrome - matches the live site's refreshed dark Celtics look. */
-const CSS = `
-:root{--green:#007a33;--green-deep:#04531f;--green-glow:#16c45b;--gold:#bfa15a;--ink:#0c1410;--card:#0f1d16;--line:rgba(255,255,255,.08);--txt:#e8efe9;--muted:#9bb3a5}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,rgba(22,196,91,.10),transparent 60%),var(--ink);color:var(--txt);line-height:1.6}
-a{color:inherit;text-decoration:none}
-img{max-width:100%;display:block}
-.wrap{max-width:780px;margin:0 auto;padding:0 22px}
-header{position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);background:rgba(8,16,12,.82);border-bottom:1px solid var(--line)}
-.nav-inner{display:flex;align-items:center;justify-content:space-between;height:62px}
-.brand{font-family:'Anton',sans-serif;font-size:1.3rem;letter-spacing:1px;text-transform:uppercase;color:#fff}
-.brand span{color:var(--green-glow)}
-.home-link{font-size:.85rem;font-weight:700;color:var(--muted);padding:8px 14px;border:1px solid var(--line);border-radius:999px;transition:.15s}
-.home-link:hover{color:#fff;border-color:var(--green)}
-main{padding:36px 0 60px}
-.cat{font-size:.7rem;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--green-glow)}
-h1{color:#fff;font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.2;margin:10px 0 8px}
-.meta{color:var(--muted);font-size:.88rem;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
-.meta b{color:var(--txt)}
-.hero-img{width:100%;aspect-ratio:2.2/1;max-height:380px;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin-bottom:26px;background:#0a140f}
-.article{color:#d7e2db;font-size:1.05rem;line-height:1.72;overflow-wrap:break-word}
-.article p{margin-bottom:15px}
-.article ul{margin:0 0 16px 20px}
-.article li{margin-bottom:6px;color:var(--muted)}
-.article h2{color:#fff;font-weight:800;font-size:1.4rem;margin:34px 0 10px;padding-left:14px;border-left:3px solid var(--green-glow);line-height:1.25}
-.article h3{color:#fff;font-weight:700;font-size:1.18rem;margin:26px 0 8px}
-.article h4{color:#fff;font-size:1.15rem;margin:24px 0 6px}
-.article img{max-width:100%;height:auto;max-height:540px;width:auto;border-radius:12px;border:1px solid var(--line);margin:18px auto;display:block}
-.article figure{margin:20px 0}
-.article figcaption{text-align:center;color:var(--muted);font-size:.82rem;font-style:italic;padding:0 12px}
-.article hr{border:0;height:1px;background:var(--line);margin:38px 0;overflow:visible}
-.article hr::before{content:"☘";position:relative;top:-.72em;display:block;width:38px;margin:0 auto;text-align:center;color:var(--green-glow);background:#0d1912;font-size:1.05rem}
-.stat-pill{display:inline-block;background:rgba(22,196,91,.12);border:1px solid rgba(22,196,91,.25);color:var(--green-glow);padding:3px 10px;border-radius:8px;font-size:.82rem;font-weight:600;margin:2px 4px 2px 0}
-.grade{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;font-family:'Anton',sans-serif;font-size:1.4rem;background:rgba(22,196,91,.14);color:var(--green-glow);border:1px solid rgba(22,196,91,.3)}
-.game-link{display:inline-flex;align-items:center;gap:9px;margin:8px 0 2px;padding:12px 18px;border-radius:12px;background:rgba(22,196,91,.10);border:1px solid rgba(22,196,91,.32);color:var(--green-glow);font-weight:700;font-size:.92rem}
-.post-score{display:inline-flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 22px;margin:18px 0}
-.post-score .ps-row{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:5px 0;color:var(--muted)}
-.post-score .ps-team{font-weight:700;font-size:1.02rem}
-.post-score .ps-score{font-family:'Anton',sans-serif;font-size:1.45rem;color:var(--muted);min-width:46px;text-align:right}
-.post-score .ps-win .ps-team,.post-score .ps-win .ps-score{color:var(--green-glow)}
-.pull-quote{margin:26px 0;padding:4px 0 4px 22px;border-left:4px solid var(--green-glow)}
-.pull-quote p{font-size:1.3rem;line-height:1.42;color:#fff;font-weight:600;margin:0}
-.pull-quote cite{display:block;margin-top:10px;color:var(--green-glow);font-style:normal;font-weight:700;font-size:.9rem}
-.stat-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:18px 0}
-.stat-line .sl-name{font-weight:800;color:#fff;font-size:1.05rem}
-.stat-line .sl-stats{color:var(--green-glow);font-weight:700}
-.callout{display:flex;gap:12px;align-items:flex-start;background:rgba(191,161,90,.08);border:1px solid rgba(191,161,90,.3);border-radius:12px;padding:14px 16px;margin:18px 0}
-.callout .co-ico{font-size:1.3rem;flex:0 0 auto}
-.grade-badge{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:20px 0}
-.grade-badge .gb-grade{font-family:'Anton',sans-serif;font-size:2.5rem;line-height:1;width:74px;height:74px;flex:0 0 auto;display:grid;place-items:center;border-radius:14px;color:#fff}
-.grade-badge .gb-label{font-weight:800;color:#fff;font-size:1.06rem}
-.grade-badge .gb-note{color:var(--muted);font-size:.9rem}
-.gb-a{background:linear-gradient(145deg,#16c45b,#04531f)}.gb-b{background:linear-gradient(145deg,#39a86f,#0a3a24)}.gb-c{background:linear-gradient(145deg,#bfa15a,#6e5a25)}.gb-d{background:linear-gradient(145deg,#d98a3b,#7a4715)}.gb-f{background:linear-gradient(145deg,#d95b5b,#7a1f1f)}
-.stat-hero{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 20px;margin:22px 0}
-.stat-hero .sh-num{display:block;font-family:'Anton',sans-serif;font-size:4rem;line-height:1;color:var(--green-glow)}
-.stat-hero .sh-cap{display:block;margin-top:10px;font-weight:600}
-.tale-tape{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px 8px;margin:22px 0}
-.tale-tape .tt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid var(--line)}
-.tale-tape .tt-a,.tale-tape .tt-b{font-weight:800;color:#fff;flex:1}
-.tale-tape .tt-b{text-align:right}
-.tale-tape .tt-vs{color:var(--green-glow);font-family:'Anton',sans-serif;font-size:.85rem;letter-spacing:1.5px}
-.tale-tape .tt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}
-.tale-tape .tt-va,.tale-tape .tt-vb{font-family:'Anton',sans-serif;font-size:1.2rem;color:#fff;flex:1}
-.tale-tape .tt-vb{text-align:right}
-.tale-tape .tt-stat{color:var(--muted);font-size:.68rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
-.timeline{margin:22px 0}
-.timeline .tl-title{font-family:'Anton',sans-serif;color:#fff;font-size:1.15rem;margin-bottom:14px}
-.timeline .tl-item{position:relative;padding:0 0 16px 24px;border-left:2px solid rgba(22,196,91,.3)}
-.timeline .tl-item:last-child{border-left-color:transparent}
-.timeline .tl-item::before{content:"";position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--green-glow)}
-.timeline .tl-when{color:var(--green-glow);font-weight:800;font-size:.72rem;letter-spacing:1px;text-transform:uppercase;margin-right:9px}
-.rating{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0}
-.rating .rt-title{font-weight:800;color:#fff;margin-bottom:12px}
-.rating .rt-row{display:flex;align-items:center;gap:12px;margin:9px 0}
-.rating .rt-lbl{flex:0 0 100px;color:var(--muted);font-size:.85rem;font-weight:600}
-.rating .rt-bar{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
-.rating .rt-fill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--green),var(--green-glow))}
-.rating .rt-val{flex:0 0 auto;font-family:'Anton',sans-serif;color:#fff;font-size:.95rem;min-width:44px;text-align:right}
-.yt-embed{position:relative;width:100%;padding-top:56.25%;margin:20px 0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
-.yt-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.more{margin-top:34px;padding-top:20px;border-top:1px solid var(--line)}
-.more-lbl{font-size:.7rem;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
-.more-link{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;color:#fff;font-weight:600;font-size:.96rem;border-bottom:1px solid var(--line)}
-.more-link:hover{color:var(--green-glow)}
-.more-cat{color:var(--muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;flex:0 0 auto}
-.join{margin-top:36px;padding:22px;text-align:center;background:linear-gradient(140deg,rgba(22,196,91,.10),rgba(191,161,90,.05));border:1px solid rgba(22,196,91,.2);border-radius:16px}
-.join p{color:var(--muted);font-size:.92rem;margin-bottom:12px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:700;font-size:.95rem;background:linear-gradient(145deg,var(--green-glow),var(--green));color:#062a14}
-footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:.82rem;text-align:center}
-`;
+const CSS = '\n' + fs.readFileSync('css/article.css', 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, '');   // also the editor's preview (admin/tools.js)
 /* ---------- cache busting: ?v=<content hash> on /js and /css files ---------- */
 const hashes = {};
 function fileHash(url){
@@ -304,13 +204,11 @@ function headCommon(){
 <link rel="manifest" href="/site.webmanifest" />
 <meta name="theme-color" content="#007a33" />`;
 }
+const FONTS = fs.readFileSync('css/fonts.css', 'utf8');
 function headFonts(){
   return `<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 <style>
-@font-face{font-family:'Anton';font-weight:400;font-display:swap;src:url(/fonts/anton-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Inter';font-weight:400 800;font-display:swap;src:url(/fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'Inter';font-weight:400 800;font-display:swap;src:url(/fonts/inter-latin-ext.woff2) format('woff2')}
-</style>
+${FONTS}</style>
 <link rel="alternate" type="application/rss+xml" title="Tatum Time - Celtics Blog" href="/feed.xml" />
 <style>${CSS}${CAT_CSS}${PLAYER_CSS}</style>`;
 }
@@ -322,7 +220,7 @@ function headerHtml(){
 }
 
 function heroImg(p){
-  return `<img class="hero-img" ${imgAttrs(p.hero, 1200)} alt="${esc(p.title)}" fetchpriority="high" />`;
+  return `<img class="hero-img" ${imgAttrs(p.hero, 1200)} alt="${esc(p.title)}" style="object-position:${p.focus}" fetchpriority="high" />`;
 }
 
 function pageHtml(p, related){
@@ -408,7 +306,7 @@ function footerHtml(){
 /* small WebP card photo (build-images.js naming), original as the fallback */
 function cardImg(p){
   if (!p.hero) return `<span class="cc-photo cc-emoji">${esc(p.emoji)}</span>`;
-  return `<span class="cc-photo"><img ${imgAttrs(p.hero, 480)} alt="" loading="lazy" decoding="async" width="480" height="270" /></span>`;
+  return `<span class="cc-photo"><img ${imgAttrs(p.hero, 480)} alt="" loading="lazy" decoding="async" width="480" height="270" style="object-position:${p.focus}" /></span>`;
 }
 const postCard = p => `<a class="cat-card" href="/post/${p.slug}/">${cardImg(p)}<span class="cc-body"><b>${esc(p.title)}</b><small>${esc(TT.fmtDisplayDate(p.date))} · ${p.readMins} min read</small><span class="cc-ex">${esc(p.excerpt)}</span></span></a>`;
 
@@ -727,13 +625,16 @@ async function run(){
   const list = posts.map((p, i) =>
     `<a class="post-item" href="/post/${p.slug}/"><span class="pi-emoji" style="background:linear-gradient(135deg, ${grad[i % grad.length]}, #04331a);">${esc(p.emoji)}</span>` +
     `<span class="pi-text"><b>${esc(p.title)}</b><small>${esc(TT.fmtDisplayDate(p.date))} · ${esc(p.cat)}</small></span></a>`).join('');
-  const f = posts.find(p => p.featured) || posts[0];
-  const featImg = !f.hero ? '' : (() => { const v = TT.imgVariant(f.hero, 1200); return `<img id="feat-thumb" class="feat-thumb" alt="${esc(f.title)}" src="${esc(v)}"${v !== f.hero ? ` data-orig="${esc(f.hero)}" onerror="this.onerror=null;this.src=this.dataset.orig"` : ''} fetchpriority="high">`; })();
+  const fi = TT.featuredIndex(posts), f = posts[fi];
+  const featImg = !f.hero ? '' : (() => { const v = TT.imgVariant(f.hero, 1200); return `<img id="feat-thumb" class="feat-thumb" alt="${esc(f.title)}" src="${esc(v)}"${v !== f.hero ? ` data-orig="${esc(f.hero)}" onerror="this.onerror=null;this.src=this.dataset.orig"` : ''} style="object-position:${f.focus}" fetchpriority="high">`; })();
   home = fill(home, 'posts', list);
   home = fill(home, 'feat-img', featImg);
+  home = fill(home, 'feat-tag', fi ? '★ Featured Post' : '★ Latest Post');
   home = fill(home, 'feat-title', esc(f.title));
   home = fill(home, 'feat-ex', esc(f.excerpt));
   home = fill(home, 'feat-meta', esc(TT.fmtDisplayDate(f.date) + ' · ' + f.cat));
+  home = fill(home, 'season', TT.seasonLabel());
+  home = fill(home, 'year', String(new Date().getFullYear()));
   home = fill(home, 'cats', catLinks());
   home = home.replace(/(<a class="btn btn-primary" id="featLink" href=")[^"]*(")/, '$1/post/' + f.slug + '/$2');
   writePage('index.html', home);

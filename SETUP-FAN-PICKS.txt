@@ -12,8 +12,11 @@ Celtics Central:
      shows what percentage of the fanbase called it.
 
   🏅 PLAYER OF THE GAME - after each game, fans vote the best
-     Celtic (top of the roster shown as buttons) and see the
-     fanbase's top vote-getters.
+     Celtic and see the fanbase's top vote-getters. The buttons
+     come from that game's box score on ESPN: everyone who played,
+     best game first, each with his numbers. It follows every game
+     by itself, nothing to set up. (If ESPN has no box score yet,
+     the whole roster shows instead.)
 
 Both hide themselves in the offseason and appear on their own once
 the schedule has games. To preview them today, open:

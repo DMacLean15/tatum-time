@@ -23,13 +23,31 @@ SHARED CODE: js/shared.js
   TT.isPublished(date, now?) false for dates after today (Boston)
   TT.VARIANT_WIDTHS         [96, 480, 1200]
   TT.imgVariant(src, w)     WebP copy URL (see IMAGES)
+  TT.articleHtml(post, attrs)  the article the way readers see it (stat tags,
+                            videos, captions, box score button). ONE function for
+                            the homepage reader, the post pages and the editor's
+                            preview - change it here and all three follow.
+  TT.heroOf(image, html)    the photo on top: Hero Photo, else the first photo
+  TT.focusPos(v), TT.focusXY(v)  which part of a photo survives a crop. The
+                            editor saves "Center" when nobody picks anything, so
+                            Center = automatic (near the top, where faces are);
+                            "Middle" is the real middle.
+  TT.featuredIndex(posts)   the post in the big homepage spot: the newest, unless
+                            one has a pinUntil day that hasn't passed
+  TT.seasonLabel(now?, shift?)  '26-'27 (turns over on October 1)
+  TT.boxScore(json)         one game from ESPN's summary file: final score + every
+                            Celtic who played, best game first (Game Score)
+  TT.statBits(player, n)    ['18 PTS','11 REB','6 AST','4 BLK']
   TT.embedYouTube(html), TT.captionImages(html), TT.readMins(html),
   TT.excerpt(html, n)       clean text, prose only, cut at a word + '...'
   TT.shiftHeadings(html)    <h1> -> <h2> (h2-h6 untouched)
   TT.plainText(html)        (extra) tags stripped, entities decoded
+STYLES: css/article.css + css/fonts.css are written into every generated page by
+  build-pages.js and loaded by the editor's preview. The homepage has its own copy
+  of the .article rules in index.html.
 
 content/posts.json (built, never edit by hand)
-  { posts: [ { slug, title, emoji, category, featured, date, image,
+  { posts: [ { slug, title, emoji, category, pinUntil, date, image,
                imageFocus, gameLink, hero, readMins, excerpt, file, body, html } ] }
   - slug = front matter `slug:` if present, else the FILE NAME (the CMS names
     the file from the headline when the post is created). Renaming a headline
@@ -59,8 +77,8 @@ images/uploads/_v/ and _v/ are deleted and rebuilt every deploy)
   /player/<slug>/     one per current Celtic (ESPN roster), slug = slugify(full name)
   /player/            roster grid
   sitemap.xml, feed.xml, og/<slug>.jpg, content/players.json
-  index.html: the <!--build:...--> slots are filled (post list, featured
-  post, footer links). Re-running the build gives the same file.
+  index.html: the <!--build:...--> slots are filled (post list, big homepage
+  spot, season, year, footer links). Re-running the build gives the same file.
 
 PLAYER PAGES
   Data: ESPN public API - 1 roster request + 1 stats request per player

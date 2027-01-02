@@ -18,12 +18,16 @@ const INTER = path.join('build-assets', 'Inter.ttf');
 
 const TT = require('./js/shared.js');
 const xml = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-function gravity(focus) {
-  switch (String(focus||'').toLowerCase()) {
-    case 'top': return 'north'; case 'bottom': return 'south';
-    case 'left': return 'west'; case 'right': return 'east';
-    default: return 'centre';
-  }
+/* crop a photo to W x H around the post's focus point (TT.focusXY). The title covers the
+   lower half of a card, so "automatic" looks a bit further down the photo than on the
+   site: that lifts the faces above the title. */
+const CARD_FOCUS = .35;
+async function crop(sharp, file, focus) {
+  const buf = fs.readFileSync(file), m = await sharp(buf).metadata(), turned = m.orientation >= 5;
+  const w = turned ? m.height : m.width, h = turned ? m.width : m.height, k = Math.max(W / w, H / h), xy = TT.focusXY(focus, CARD_FOCUS);
+  const rw = Math.max(W, Math.round(w * k)), rh = Math.max(H, Math.round(h * k));
+  return sharp(buf).rotate().resize(rw, rh, { fit: 'fill' })
+    .extract({ left: Math.round((rw - W) * xy[0]), top: Math.round((rh - H) * xy[1]), width: W, height: H }).toBuffer();
 }
 
 async function run() {
@@ -72,8 +76,7 @@ async function run() {
       try { local = decodeURIComponent(local); } catch (e) {}
       if (local && fs.existsSync(local)) {
         try {
-          bg = await sharp(fs.readFileSync(local)).rotate()
-            .resize(W, H, { fit: 'cover', position: gravity(p.imageFocus) }).toBuffer();
+          bg = await crop(sharp, local, p.imageFocus);
         } catch (e) { bg = null; }   // unreadable format (e.g. .jxl) - plain green card instead
       }
       if (!bg) bg = await sharp(plain).png().toBuffer();
