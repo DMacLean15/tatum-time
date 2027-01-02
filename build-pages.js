@@ -19,7 +19,7 @@
    homepage. The first mention of a player's full name in a post links to his page.
    Set TT_SKIP_PLAYERS=1 to build offline without them.
 
-   CACHE BUSTING: every /js/<file>.js?v=... and /css/<file>.css?v=... URL in
+   CACHE BUSTING: every /js/, /css/ and /admin/ URL that ends in ?v=... in
    index.html and the generated pages is rewritten to ?v=<sha1 of the file, 10 hex>,
    so those files can be cached for a year and still update on the next deploy.
    Write ?v=dev in the repo; the build fills in the real version. No npm packages. */
@@ -158,7 +158,7 @@ const mentions = (p, post) => { const t = post.text.replace(/Tatum\s+Time/gi, ' 
 
 /* Shared page chrome - matches the live site's refreshed dark Celtics look. */
 const CSS = '\n' + fs.readFileSync('css/article.css', 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, '');   // also the editor's preview (admin/tools.js)
-/* ---------- cache busting: ?v=<content hash> on /js and /css files ---------- */
+/* ---------- cache busting: ?v=<content hash> on /js, /css and /admin files ---------- */
 const hashes = {};
 function fileHash(url){
   if (!(url in hashes)) {
@@ -167,7 +167,7 @@ function fileHash(url){
   }
   return hashes[url];
 }
-const versionAssets = html => html.replace(/(\/(?:js|css)\/[\w.\-\/]+?\.(?:js|css))\?v=[\w.\-]*/g, (m, url) => { const h = fileHash(url); return h ? url + '?v=' + h : m; });
+const versionAssets = html => html.replace(/(\/(?:js|css|admin)\/[\w.\-\/]+?\.(?:js|css))\?v=[\w.\-]*/g, (m, url) => { const h = fileHash(url); return h ? url + '?v=' + h : m; });
 function writePage(file, html){ fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, versionAssets(html)); }
 
 /* <head> bits every generated page shares */
