@@ -92,7 +92,6 @@ async function pool(items, n, fn){
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
 }
-const SUFFIX = /,?\s+(jr\.?|sr\.?|ii|iii|iv)$/i;
 /* season averages row for a season year, Celtics row first (traded players have several) */
 function seasonRow(stats, year){
   const cat = (stats && stats.categories || []).find(c => c.name === 'averages');
@@ -111,7 +110,7 @@ async function loadPlayers(){
   catch (e) { console.error('build-pages: WARNING - ESPN roster unavailable (' + e.message + ') - player pages skipped this deploy.'); return null; }
   const year = roster.season && roster.season.year, seasonName = roster.season && roster.season.displayName || '';
   const list = (roster.athletes || []).filter(a => a && a.id && a.fullName).map(a => ({
-    id: String(a.id), name: a.fullName, first: a.firstName || '', lastName: String(a.lastName || '').replace(SUFFIX, ''),
+    id: String(a.id), name: a.fullName, first: a.firstName || '', lastName: TT.bareName(a.lastName),
     slug: TT.slugify(a.fullName), jersey: a.jersey || '', pos: a.position && a.position.abbreviation || '',
     posName: a.position && (a.position.displayName || a.position.name) || '', age: a.age || '',
     height: a.displayHeight || '', weight: a.displayWeight || '', college: a.college && a.college.name || '',
@@ -142,14 +141,6 @@ async function loadPlayers(){
   return list;
 }
 
-/* name matching: accent-tolerant ("Gonzalez" = "González"), optional Jr./Sr. */
-const ACC = { a:'aáàäâã', e:'eéèëê', i:'iíìïî', o:'oóòöôõ', u:'uúùüû', n:'nñ', c:'cç' };
-const namePat = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').split('').map(ch => {
-  const lo = ch.toLowerCase();
-  if (ACC[lo]) return '[' + (ch === lo ? ACC[lo] : ACC[lo].toUpperCase()) + ']';
-  return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}).join('');
-const fullPat = p => namePat(p.name.replace(SUFFIX, '')) + '(?:,?\\s+(?:Jr|Sr)\\.?|\\s+(?:II|III|IV))?';
 const B1 = '(?<![\\p{L}\\p{N}])', B2 = '(?![\\p{L}\\p{N}])';
 /* last names too common (or too likely to mean someone else) to match on their own */
 const COMMON_LAST = new Set(['White','Brown','Green','Black','Williams','Johnson','Smith','Jones','Davis','Young','King','Love','Holiday','Walker','Carter','Harper','Robinson','Mitchell','Rose','Allen','Thomas','George','Jackson','Moore','Hill','Bell','Price','Wells']);
@@ -157,30 +148,13 @@ function mentionRes(players){
   const firsts = new Set(players.map(p => p.first));
   const lastCount = {}; players.forEach(p => lastCount[p.lastName] = (lastCount[p.lastName] || 0) + 1);
   players.forEach(p => {
-    p.fullRe = new RegExp(B1 + fullPat(p) + B2, 'iu');
+    p.fullRe = new RegExp(B1 + TT.fullPat(p.name) + B2, 'iu');
     const L = p.lastName;
-    p.lastRe = L.length >= 4 && lastCount[L] === 1 && !firsts.has(L) && !COMMON_LAST.has(L) ? new RegExp(B1 + namePat(L) + B2, 'u') : null;
+    p.lastRe = L.length >= 4 && lastCount[L] === 1 && !firsts.has(L) && !COMMON_LAST.has(L) ? new RegExp(B1 + TT.namePat(L) + B2, 'u') : null;
   });
 }
 /* "posts about": full name anywhere, or the (unambiguous) last name. "Tatum Time" is the site, not the player. */
 const mentions = (p, post) => { const t = post.text.replace(/Tatum\s+Time/gi, ' '); return p.fullRe.test(t) || (p.lastRe ? p.lastRe.test(t) : false); };
-/* link the first mention of each player's full name in a post (never inside a link, heading, caption, embed or tag) */
-function linkPlayers(html, players){
-  if (!players || !players.length) return html;
-  const re = new RegExp(B1 + '(?:' + players.map(fullPat).sort((a, b) => b.length - a.length).join('|') + ')' + B2, 'giu');
-  const done = new Set(); let skip = 0;
-  return html.split(/(<[^>]*>)/).map(part => {
-    const t = part.match(/^<(\/?)(a|h[1-6]|figcaption|script|style|iframe|button|code|pre)\b/i);
-    if (t) { skip += t[1] ? -1 : 1; if (skip < 0) skip = 0; return part; }
-    if (part[0] === '<' || skip) return part;
-    return part.replace(re, m => {
-      const p = players.find(x => !done.has(x) && x.fullRe.test(m));
-      if (!p) return m;
-      done.add(p);
-      return `<a class="pl-link" href="/player/${p.slug}/">${m}</a>`;
-    });
-  }).join('');
-}
 
 /* Shared page chrome - matches the live site's refreshed dark Celtics look. */
 const CSS = '\n' + fs.readFileSync('css/article.css', 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, '');   // also the editor's preview (admin/tools.js)
@@ -378,8 +352,6 @@ a.cat:hover{text-decoration:underline}
 /* ---------- player pages ---------- */
 const PLAYER_CSS = `
 .nav-links{display:flex;gap:8px}
-.article a.pl-link{color:var(--green-glow);border-bottom:1px dotted rgba(22,196,91,.6)}
-.article a.pl-link:hover{border-bottom-style:solid}
 .crumbs{font-size:.78rem;color:var(--muted);margin-bottom:16px}
 .crumbs a{color:var(--muted);font-weight:600}.crumbs a:hover{color:var(--green-glow)}
 .pl-hero{position:relative;display:grid;grid-template-columns:250px 1fr;gap:10px 26px;align-items:end;background:radial-gradient(420px 260px at 18% 100%,rgba(22,196,91,.28),transparent 70%),linear-gradient(140deg,#0f2a1b,#0b1711);border:1px solid var(--line);border-radius:18px;padding:22px 26px 0;overflow:hidden;margin-bottom:22px}
@@ -591,7 +563,7 @@ async function run(){
   PLAYERS = players || [];
   if (players) {
     mentionRes(players);
-    posts.forEach(p => { p.body = linkPlayers(p.body, players); });
+    posts.forEach(p => { p.body = TT.linkPlayers(p.body, players); });
   }
 
   // fresh slate so renamed/deleted posts and departed players don't leave stale pages behind
@@ -638,6 +610,7 @@ async function run(){
   home = fill(home, 'cats', catLinks());
   home = home.replace(/(<a class="btn btn-primary" id="featLink" href=")[^"]*(")/, '$1/post/' + f.slug + '/$2');
   writePage('index.html', home);
+  writePage(path.join('admin', 'index.html'), fs.readFileSync(path.join('admin', 'index.html'), 'utf8'));   // script versions only
 
   /* ---------- sitemap.xml ---------- */
   const urls = [{ loc: SITE + '/', lastmod: todayISO }]

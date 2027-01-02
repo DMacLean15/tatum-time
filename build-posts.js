@@ -84,7 +84,7 @@ function run() {
   try { parseMd = loadMarked(); }
   catch (e) { return fail('could not load js/marked.min.js (' + e.message + ')'); }
 
-  const posts = [], scheduled = [], skipped = [];
+  const posts = [], scheduled = [], skipped = [], revs = new Map();
   files.forEach(function (f) {
     let raw;
     try { raw = fs.readFileSync(path.join(DIR, f), 'utf8'); }
@@ -114,6 +114,7 @@ function run() {
       body: fm.body || '',
       html: html
     });
+    revs.set(posts[posts.length - 1], TT.rev(fm));
   });
 
   skipped.forEach(s => console.error('build-posts: WARNING - skipped ' + s));
@@ -139,6 +140,8 @@ function run() {
   posts.sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0));
 
   fs.writeFileSync(OUT, JSON.stringify({ posts: posts }, null, 2));
+  // what is on the site now, one fingerprint per post: the editor watches this file to say "it's live"
+  fs.writeFileSync(path.join('content', 'live.json'), JSON.stringify({ posts: Object.fromEntries(posts.map(p => [revs.get(p), p.slug])) }));
   console.log('build-posts: wrote ' + posts.length + ' posts to ' + OUT + ' (' + scheduled.length + ' scheduled, ' + skipped.length + ' skipped)');
 }
 

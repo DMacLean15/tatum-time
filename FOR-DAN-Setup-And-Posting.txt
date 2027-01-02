@@ -1,45 +1,46 @@
 ================================================================
-   HEY DAN — LET'S GET TATUM TIME ONLINE  ☘️
+   HEY DAN - LET'S GET TATUM TIME ONLINE  ☘️
    A no-experience-needed guide. Just follow it top to bottom.
+   ALREADY SET UP (you are)? Go straight to PART 6.
 ================================================================
 
-Don't worry — you don't need to know ANY code. You'll be
+Don't worry - you don't need to know ANY code. You'll be
 clicking buttons and typing your email a few times. Total time
-is about 30–40 minutes, and you only EVER do this once. After
+is about 30-40 minutes, and you only EVER do this once. After
 that, posting a new blog is just filling out a form.
 
 You'll make two free accounts:
-   • GitHub  — a place that stores your website's files
-   • Netlify — puts the site on the internet + handles your login
+   • GitHub  - a place that stores your website's files
+   • Netlify - puts the site on the internet + handles your login
 
 Keep this guide open in one window and do the steps in another.
 If you get stuck on any step, take a screenshot and send it to
-whoever gave you this — they can unstick you in seconds.
+whoever gave you this - they can unstick you in seconds.
 
 
 ================================================================
-  PART 0 — GET YOUR WEBSITE FILES READY  (2 min)
+  PART 0 - GET YOUR WEBSITE FILES READY  (2 min)
 ================================================================
 1. You were sent a file called  "TatumTime-Website.zip".
    Save it somewhere easy, like your Desktop.
 2. Right-click it  ->  "Extract All..."  ->  "Extract"
    (on a Mac: just double-click it).
 3. You now have a FOLDER called "TatumTime-Website" (or
-   "tatum-time") full of files. Leave that folder open — you'll
+   "tatum-time") full of files. Leave that folder open - you'll
    grab files from it in Part 2.
 
    ✅ You're ready.
 
 
 ================================================================
-  PART 1 — MAKE A GITHUB ACCOUNT  (5 min)
+  PART 1 - MAKE A GITHUB ACCOUNT  (5 min)
 ================================================================
 1. Open a web browser and go to:   github.com
 2. Click "Sign up".
 3. Type your email, make up a password, and pick a username
    (anything is fine, like  dmaclean15 ).
 4. It may ask you to solve a little picture puzzle to prove
-   you're human — do that.
+   you're human - do that.
 5. It emails you a code. Open your email, copy the code, paste
    it in.
 6. If it asks questions like "how many team members" or shows
@@ -49,7 +50,7 @@ whoever gave you this — they can unstick you in seconds.
 
 
 ================================================================
-  PART 2 — PUT YOUR WEBSITE FILES ON GITHUB  (8 min)
+  PART 2 - PUT YOUR WEBSITE FILES ON GITHUB  (8 min)
 ================================================================
 1. While signed in to GitHub, click the "+" sign in the
    TOP-RIGHT corner of the page  ->  "New repository".
@@ -64,7 +65,7 @@ whoever gave you this — they can unstick you in seconds.
      Mac) to select EVERYTHING in the folder.
    - Drag all of it onto the big upload box in your browser.
    - It's important the smaller folders named "content", "admin"
-     and "images" come along — they will, just drag everything.
+     and "images" come along - they will, just drag everything.
 7. Wait until all the file names finish appearing in the list.
 8. Click the green "Commit changes" button (bottom of page).
 
@@ -72,7 +73,7 @@ whoever gave you this — they can unstick you in seconds.
 
 
 ================================================================
-  PART 3 — MAKE A NETLIFY ACCOUNT + PUT THE SITE LIVE  (8 min)
+  PART 3 - MAKE A NETLIFY ACCOUNT + PUT THE SITE LIVE  (8 min)
 ================================================================
 1. Open a new tab and go to:   netlify.com
 2. Click "Sign up".
@@ -88,16 +89,16 @@ whoever gave you this — they can unstick you in seconds.
    scroll down and click the "Deploy" button.
 8. Wait about 30 seconds. You'll see a web address near the top
    that looks like   https://something-random-123.netlify.app
-   Click it — YOUR SITE IS LIVE ON THE INTERNET. 🎉☘️
+   Click it - YOUR SITE IS LIVE ON THE INTERNET. 🎉☘️
 
    (Optional, to get a nicer address)
 9. Click "Site configuration" -> "Change site name", type
    something like  tatumtime , and save. Your address becomes
-   https://tatumtime.netlify.app  — write your address down!
+   https://tatumtime.netlify.app  - write your address down!
 
 
 ================================================================
-  PART 4 — TURN ON YOUR LOGIN  (6 min)
+  PART 4 - TURN ON YOUR LOGIN  (6 min)
 ================================================================
 This is what lets YOU (and only you) sign in to write posts.
 
@@ -114,57 +115,72 @@ This is what lets YOU (and only you) sign in to write posts.
 
 
 ================================================================
-  PART 5 — CREATE YOUR WRITER LOGIN  (3 min)
+  PART 5 - CREATE YOUR WRITER LOGIN  (3 min)
 ================================================================
 1. Still on the Identity page, click "Invite users".
 2. Type YOUR OWN email address and send the invite.
 3. Check your email for a message from your site. Click the
    link inside it.
 4. It opens your website with a box asking you to set a
-   password. Pick a password — this is your writer login.
+   password. Pick a password - this is your writer login.
 
    ✅ You're now the official author of Tatum Time.
 
 
 ================================================================
-  PART 6 — WRITE YOUR FIRST BLOG POST  🏀
+  PART 6 - WRITE A BLOG POST  🏀
 ================================================================
-1. Go to your website address with  /admin  added on the end,
-   for example:   https://tatumtime.netlify.app/admin
-2. Log in with your email and the password you just made.
-3. Click "Blog Posts"  ->  "All Posts".
-4. Click "Add Posts" to start a new one. Fill in the boxes:
-      • Headline       — your title
-      • Banner Emoji   — one emoji, like 🏀 or 🍀
-      • Category       — pick one from the little menu
-      • Date           — type today's date
-      • Game Box-Score Link — OPTIONAL. If your post is about one
-        game, go to NBA.com, open that game's box score, copy
-        the web address, and paste it here. A green "See full
-        game stats" button shows up by itself. Leave blank if
-        you don't want it.
-      • Article        — write your post! The little toolbar does
+Go to   https://tatumtime.net/admin   and log in with GitHub.
+
+A GAME RECAP, THE FAST WAY
+1. Press "Start a recap" on the green Celtics scoreboard in the
+   bottom-left corner. (On a phone: press the green Toolkit
+   button, the "Game" tab is the first one.)
+2. Tick the players you want in there, then press "Start a recap
+   of this game". A new post opens with the headline, the final
+   score, the box score link and the stat lines filled in.
+3. Replace the [blanks] with your story. Change anything you
+   like, the headline too.
+
+ANY OTHER POST
+1. Press "+ Post" and fill in the boxes:
+      • Headline       - your title
+      • Banner Emoji   - one emoji, like 🏀 or 🍀
+      • Hero Photo     - the big photo on top (optional)
+      • Category       - pick one from the little menu
+      • Date           - today is filled in for you. Pick a later
+        day and the post goes up by itself on that day.
+      • Game Box-Score Link - OPTIONAL. Paste the game's box
+        score address from ESPN or NBA.com and a green "See full
+        game stats" button shows up by itself. Leave it blank if
+        you don't want one.
+      • Article        - write your post! The little toolbar does
         bold, headings and lists. For photos, videos, and green
         stat tags, see "YOUR STYLING CHEAT SHEET" just below.
-5. IMPORTANT: drag your new post to the TOP of the list so it
-   shows up as the newest.
-6. Click the "Publish" button at the top.
-7. Wait about a minute, then open your website and refresh.
-   Your post is live for the world. You did it! 🎉
+
+WHEN YOU'RE DONE
+1. Look at "Before You Publish" under the article. It compares
+   your scores and player names with the real box score and
+   points out any [blank] you forgot.
+2. Press "Publish" at the top, then "Publish now".
+3. A green bar at the bottom tells you when the post is really on
+   the site (usually 1 to 2 minutes), with a link to it and
+   buttons to share it. 🎉
+
+There is nothing to drag or sort. Your newest post is always on
+top, and it gets the big spot on the homepage by itself.
 
 
 ================================================================
-  YOUR STYLING CHEAT SHEET  —  how a post gets dressed up
+  YOUR STYLING CHEAT SHEET - how a post gets dressed up
 ================================================================
 All of this is OPTIONAL. Plain writing already looks great. But
 here are the little tricks and a couple of things to know.
 
 📝 PREVIEW AS YOU TYPE
-   While you're in the "Article" box, a live PREVIEW appears on the
-   RIGHT (on a small screen there's a button to show/hide it). It's
-   styled to look like the real blog, so you can see how your post
-   will look before you publish. Your newest post is at the TOP of
-   the preview.
+   The right side shows your post exactly the way it will look on
+   the site, photos and stat tags included. On a phone, press the
+   eye button at the top to switch between writing and preview.
 
 ✍️ BASIC FORMATTING
    Use the little toolbar above the writing box for BOLD, italics,
@@ -173,42 +189,38 @@ here are the little tricks and a couple of things to know.
 🟢 GREEN STAT TAGS
    Put == around any stat to turn it into a green highlight tag:
         Tatum went off for ==28.3 PPG== last month
-   ONE thing to know: in the PREVIEW this shows as plain "==28.3
-   PPG==", but on the LIVE site it turns green. That's the only
-   thing the preview can't show you — everything else is accurate.
 
 📸 PHOTOS
-   Click the image button in the toolbar and upload a photo. It
-   resizes itself to fit the post automatically — nothing else to do.
-   • Sometimes the little thumbnail doesn't show while you're
-     attaching it. That's just a cosmetic hiccup — the photo IS
-     there. Glance at the PREVIEW on the right to confirm it.
-   • Tip: if a photo is huge (a raw phone photo can be 5+ MB),
-     shrink it a little before uploading so the site stays fast
-     for readers.
+   In the article: the "+" button, then "Photo", "Choose an image"
+   and "Upload". What you type under "Caption" shows underneath
+   the photo.
+   • No need to shrink anything. Big photos are made smaller
+     before they go up, and look the same on the site.
+   • Videos and HEIC files (some iPhone photos) don't work as
+     photos on a website. The editor stops them and tells you what
+     to do instead.
 
 ▶️ YOUTUBE VIDEOS
    Paste a YouTube link on its OWN line and it becomes a playable
    video right in the post. Just the plain link works, e.g.:
         https://www.youtube.com/watch?v=XXXXXXXXXXX
+   A link with a start time (like &t=170) starts right there.
 
 🏀 GAME STATS BUTTON
-   Fill in the "Game Box-Score Link" field (an NBA.com box-score
-   web address) and a green "See full game stats" button appears
-   on the post. Leave it blank for no button.
+   "Start a recap" adds it for you. For any other game: Toolkit,
+   "Game", pick the game, "Copy stats link", and paste that into
+   the "Game Box-Score Link" field.
 
 🍀 BANNER EMOJI
    The "Banner Emoji" you pick shows on the post's banner card.
-
-When it looks right in the preview, drag the post to the TOP of the
-list and hit Publish. That's it!
 
 
 ================================================================
   FROM NOW ON
 ================================================================
 Every time you want to post, you ONLY do Part 6:
-   go to  YOUR-ADDRESS/admin , log in, "Add Posts", Publish.
+   go to  tatumtime.net/admin , log in, "Start a recap" or
+   "+ Post", Publish.
 That's it. Everything else above was a one-time setup.
 
 
@@ -220,7 +232,7 @@ That's it. Everything else above was a one-time setup.
 • The invite email didn't show up? Check spam, or just go to
   YOUR-ADDRESS/admin and click "Sign up" with your email.
 • Anything looks scary or different from this guide? STOP, take
-  a screenshot, and send it to your tech friend. Don't guess —
+  a screenshot, and send it to your tech friend. Don't guess -
   it's easy to help when we can see your screen.
 
    Go Celtics. ☘️💚

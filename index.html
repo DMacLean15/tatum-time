@@ -404,6 +404,9 @@
   .article figcaption{text-align:center;color:var(--muted);font-size:.82rem;font-style:italic;line-height:1.4;padding:0 12px}
   /* player-name links (jump to the player's Franchise card) */
   .article .tt-plink{color:var(--green-glow);text-decoration:none;border-bottom:1px dotted rgba(22,196,91,.55);cursor:pointer;font-weight:600;transition:.15s}
+  /* links Dan adds himself */
+  .article a:not([class]){color:var(--green-glow);border-bottom:1px dotted rgba(22,196,91,.55)}
+  .article a:not([class]):hover{border-bottom-style:solid}
   .article .tt-plink:hover{border-bottom-style:solid;background:rgba(22,196,91,.10)}
   .person.card-flash{animation:cardflash 2s ease}
   @keyframes cardflash{0%,100%{box-shadow:0 0 0 0 rgba(22,196,91,0)}12%{box-shadow:0 0 0 3px rgba(22,196,91,.75)}}

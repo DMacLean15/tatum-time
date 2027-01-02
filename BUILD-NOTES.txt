@@ -38,6 +38,9 @@ SHARED CODE: js/shared.js
   TT.boxScore(json)         one game from ESPN's summary file: final score + every
                             Celtic who played, best game first (Game Score)
   TT.statBits(player, n)    ['18 PTS','11 REB','6 AST','4 BLK']
+  TT.rev(post)              short fingerprint of what Dan typed (see THE EDITOR)
+  TT.linkPlayers(html, pl)  first mention of each player links to his page (build and
+                            preview; no lookbehind in there, old Safari dies on it)
   TT.embedYouTube(html), TT.captionImages(html), TT.readMins(html),
   TT.excerpt(html, n)       clean text, prose only, cut at a word + '...'
   TT.shiftHeadings(html)    <h1> -> <h2> (h2-h6 untouched)
@@ -76,7 +79,7 @@ images/uploads/_v/ and _v/ are deleted and rebuilt every deploy)
   /category/<slug>/   one per category
   /player/<slug>/     one per current Celtic (ESPN roster), slug = slugify(full name)
   /player/            roster grid
-  sitemap.xml, feed.xml, og/<slug>.jpg, content/players.json
+  sitemap.xml, feed.xml, og/<slug>.jpg, content/players.json, content/live.json
   index.html: the <!--build:...--> slots are filled (post list, big homepage
   spot, season, year, footer links). Re-running the build gives the same file.
 
@@ -115,6 +118,35 @@ CACHE BUSTING (?v=dev)
   year (Cache-Control: public, max-age=31536000, immutable in _headers) and
   still update the moment they change. A referenced file that doesn't exist
   is left alone and logged.
+
+THE EDITOR (/admin)
+  admin/index.html  the CMS itself (Decap, loaded from a CDN), the blocks in the
+                    "+" menu, the Toolkit, the help panel, all editor CSS
+  admin/tools.js    the helpers: games from ESPN and "Start a recap", the preview,
+                    the checks, "It's live", photo shrinking. Every part is
+                    optional: if one fails, the CMS keeps working without it.
+  admin/config.yml  the fields Dan fills in
+
+  - Decap is LOCKED to one version. The integrity hash in index.html makes the
+    browser refuse any other file. To update: change the version in both <script>
+    lines, put in the new hash, then try it on a copy first (below). tools.js
+    listens to the Publish menu and the upload button, and the phone layout goes
+    by Decap's class names, so look at those three.
+      openssl dgst -sha384 -binary decap-cms.js | openssl base64 -A
+  - "It's live": build-posts.js writes content/live.json with a fingerprint
+    (TT.rev) of every post on the site. After Publish the editor asks for that
+    file every 8 seconds until the fingerprint of what was just saved is in it.
+    A new field that changes what readers see belongs into TT.rev.
+  - "Start a recap" opens a new post through its web address. The CMS turns < and
+    > into plain text on the way, so the cards travel as [[score|..]] and
+    [[stats|..]]; the blocks in index.html read those like their normal HTML.
+  - The checks never block: Dan can always press "Publish anyway".
+  - Photos are shrunk in the browser (max 1600 x 2000, JPG). build-images.js still
+    catches whatever arrives another way.
+
+  Trying the editor on a copy, without touching the real site:
+    npx decap-server        (inside the COPY; config.yml has local_backend: true)
+    python -m http.server 8123, then http://localhost:8123/admin/
 
 TESTING LOCALLY
   Copy the repo somewhere else (the build rewrites index.html and photos),

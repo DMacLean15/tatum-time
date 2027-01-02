@@ -1,5 +1,5 @@
 # ───────────────────────────────────────────────────────────────
-#  Tatum Time — CMS configuration (the fields Dan fills in)
+#  Tatum Time - CMS configuration (the fields Dan fills in)
 # ───────────────────────────────────────────────────────────────
 
 backend:
@@ -25,12 +25,14 @@ collections:
   - name: "blog"
     label: "📝 Blog Posts"
     label_singular: "Post"
-    description: "Write, edit, and delete Tatum Time posts. Each post is its own entry — use the search box to find one fast. Posts sort by date automatically. Stuck on formatting? Click the green 'Formatting Help' button in the bottom-right corner anytime."
+    description: "Write, edit, and delete Tatum Time posts. The newest is on top, and the search box finds any of them fast. Everything else is in the green ☘️ Toolkit in the bottom-right corner: start a recap, roster, emojis and the Formatting Help."
     folder: "content/posts"       # each post is one .md file in here
     create: true                  # allow creating new posts
     slug: "{{slug}}"              # filename comes from the headline
-    summary: "{{fields.date}}  —  {{fields.title}}"
-    sortable_fields: ["date", "title"]
+    summary: "{{fields.date}}  -  {{fields.title}}"
+    sortable_fields:
+      - { field: "date", label: "Date", default_sort: "desc" }   # newest first
+      - { field: "title", label: "Headline" }
     editor:
       preview: true               # live preview pane, styled to match the blog (see admin/index.html)
     fields:
@@ -42,7 +44,7 @@ collections:
         label: "Banner Emoji"
         widget: "string"
         default: "🏀"
-        hint: "One emoji shown on the post's banner — e.g. 🏀 🍀 🔥 🏆 🎯 🐣 🃏"
+        hint: "One emoji shown on the post's banner, e.g. 🏀 🍀 🔥 🏆 🎯 🐣 🃏"
 
       - name: "image"
         label: "Hero Photo"
@@ -55,9 +57,15 @@ collections:
         label: "Hero Photo Focus"
         widget: "select"
         default: "Center"
-        options: ["Center", "Top", "Bottom", "Left", "Right"]
+        options:                    # "Center" is what every post already has, so it means automatic
+          - { label: "Automatic (keeps faces in view)", value: "Center" }
+          - { label: "Top", value: "Top" }
+          - { label: "Middle", value: "Middle" }
+          - { label: "Bottom", value: "Bottom" }
+          - { label: "Left side", value: "Left" }
+          - { label: "Right side", value: "Right" }
         required: false
-        hint: "The top photo crops to a wide banner. If it cuts off the important part, pick which part to keep in view — e.g. 'Top' to keep a face. Most photos look best on Center."
+        hint: "The big photo crops to a wide banner. Automatic works for most photos. If it still cuts off the important part, pick what to keep in view and check the preview."
 
       - name: "category"
         label: "Category"
@@ -65,29 +73,41 @@ collections:
         default: "Recap"
         options: ["Recap", "Analysis", "News", "Playoffs", "Draft", "Roster", "Milestone"]
 
-      - name: "featured"
-        label: "⭐ Feature this post"
-        widget: "boolean"
-        default: false
-        required: false
-        hint: "Turn ON to pin this to the big 'Featured Post' spot on the homepage. Leave OFF and the newest post is featured automatically. Only turn it on for one post."
-
       - name: "date"
         label: "Date"
         widget: "datetime"
         format: "YYYY-MM-DD"
         date_format: "MMM D, YYYY"
+        time_format: false
         picker_utc: false
-        hint: "New posts fill in today automatically. Pick an earlier date to backdate, or a FUTURE date to schedule — a future-dated post stays hidden on the site until that day arrives, then appears on its own. (A time may show in the editor; ignore it.)"
+        default: "{{now}}"          # fills in today
+        hint: "New posts fill in today automatically. Pick an earlier date to backdate, or a FUTURE date to schedule: the post stays hidden on the site until that day, then appears on its own."
+
+      - name: "pinUntil"
+        label: "⭐ Keep In The Big Homepage Spot Until"
+        widget: "datetime"
+        format: "YYYY-MM-DD"
+        date_format: "MMM D, YYYY"
+        time_format: false
+        picker_utc: false
+        default: ""
+        required: false
+        hint: "Usually leave this empty: your newest post gets the big spot by itself. Pick a day only if this post should hold the spot even when newer ones come out. After that day the newest takes over again."
 
       - name: "gameLink"
         label: "Game Box-Score Link"
         widget: "string"
         required: false
         pattern: ['^$|^https?://.+', 'Paste a full web address starting with http:// (or leave it blank)']
-        hint: "Paste an NBA.com box-score web address to show a green 'See full game stats' button. It should look like this: https://www.nba.com/game/lal-vs-bos-0022500123/box-score — leave blank for no button."
+        hint: "Shows a green 'See full game stats' button. Filled in for you by 'Start a recap'. Otherwise paste the game's box score address from ESPN or NBA.com, or leave it blank for no button."
 
       - name: "body"
         label: "Article"
         widget: "markdown"
-        hint: "Toolbar = bold, headings, lists, photos. Wrap a stat in == for a green tag (==28.3 PPG==). Paste a YouTube link on its own line to embed the video. The preview on the right shows how it'll look (green tags show as ==text== in the preview but turn green on the live site)."
+        hint: "Toolbar = bold, headings, lists, photos. Wrap a stat in == for a green tag (==28.3 PPG==). Paste a YouTube link on its own line to embed the video. The preview shows the post exactly as it will look on the site."
+
+      # not saved with the post - see "Checks" in admin/tools.js
+      - name: "check"
+        label: "Before You Publish"
+        widget: "tt-check"
+        required: false

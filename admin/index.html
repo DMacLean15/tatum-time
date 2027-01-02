@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tatum Time — Content Manager</title>
+  <title>Tatum Time - Content Manager</title>
+  <link rel="stylesheet" href="/css/fonts.css" />
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
     /* ---- Floating "Formatting Help" cheat sheet (self-contained, won't touch the editor) ---- */
     /* ONE floating launcher instead of a stack of six buttons */
     #tt-toolkit-btn{
@@ -179,6 +179,95 @@
     #tt-help-panel .cal-res{text-align:center;font-family:'Anton',sans-serif;font-size:.85rem;padding:3px 5px 9px}
     #tt-help-panel .cal-res.ww{color:#16c45b}#tt-help-panel .cal-res.ll{color:#ff7a7a}#tt-help-panel .cal-res.up{font-family:sans-serif;font-weight:700;font-size:.72rem;color:#bfa15a}
     #tt-help-panel .cal-foot{margin-top:auto;padding:1px 5px 8px;display:flex;flex-direction:column;align-items:center;gap:1px}#tt-help-panel .cal-tv{font-size:.55rem;color:#9bb3a5;font-weight:700}
+    /* ---- Game tab, recap starter ---- */
+    #tt-score .tts-main{margin-top:10px;background:linear-gradient(145deg,#16c45b,#007a33);border-color:transparent;color:#052012;font-size:.8rem;padding:9px}
+    #tt-score .tts-main:hover{color:#052012;filter:brightness(1.08)}
+    body:not(.tt-list) #tt-score{display:none !important}   /* the card belongs to the post list; while writing, the Game tab has all of it */
+    .tt-select{width:100%;background:#0b1712;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:10px 11px;font:600 13px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;margin-bottom:10px}
+    .tt-wide{width:100%;padding:12px 14px;font-size:.92rem;margin-bottom:8px}
+    .tt-wide:disabled{opacity:.5;cursor:default}
+    .tt-players{border-top:1px solid rgba(255,255,255,.1);margin-bottom:12px}
+    .tt-player{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+    .tt-player label{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+    .tt-player input{width:18px;height:18px;margin:1px 0 0;accent-color:#16c45b;flex:0 0 auto}
+    .tt-player b{display:block;color:#fff;font-size:.9rem;line-height:1.3}
+    .tt-player small{display:block;color:#9bb3a5;font-size:.78rem;line-height:1.4}
+    .tt-player .tt-copy{padding:6px 11px;font-size:.74rem;background:rgba(22,196,91,.14);border:1px solid rgba(22,196,91,.4);color:#16c45b}
+    .tt-two{display:flex;gap:8px}
+    /* ---- "Before You Publish" under the article ---- */
+    .tt-check{list-style:none;margin:0;padding:6px 0;background:#fff;border:2px solid #dfdfe3;border-radius:0 5px 5px;font-size:14px;line-height:1.45}
+    .tt-check li{padding:7px 16px 7px 40px;position:relative;color:#313d3e}
+    .tt-check li::before{position:absolute;left:15px}
+    .tt-check .tt-bad{background:#fff6e0;font-weight:600}
+    .tt-check .tt-bad::before{content:"⚠️"}
+    .tt-check .tt-ok::before{content:"✅"}
+    .tt-check .tt-info{color:#5f6d6e;font-size:13px}
+    /* ---- question on Publish ---- */
+    #tt-ask{width:min(480px,calc(100vw - 32px));border:1px solid rgba(22,196,91,.35);border-radius:16px;background:#0f1d16;color:#e8efe9;padding:22px 24px;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
+    #tt-ask::backdrop{background:rgba(2,8,5,.6)}
+    #tt-ask h3{margin:0 0 10px;color:#fff;font-size:1.15rem}
+    #tt-ask ul{margin:0 0 18px;padding-left:1.2em;max-height:50vh;overflow-y:auto}
+    #tt-ask li{margin:.45em 0}
+    .tt-ask-row{display:flex;flex-wrap:wrap;gap:10px}
+    .tt-ask-row .tt-copy{padding:11px 18px;font-size:.9rem}
+    .tt-plain{background:none;border:1px solid rgba(255,255,255,.25);color:#e8efe9;border-radius:999px;padding:11px 18px;font-weight:700;font-size:.9rem;cursor:pointer}
+    .tt-plain:hover{border-color:#fff;color:#fff}
+    /* ---- "It's live" bar + photo notes ---- */
+    #tt-live{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99998;display:none;flex-wrap:wrap;align-items:center;gap:8px 14px;width:max-content;max-width:min(640px,calc(100vw - 360px));background:#0f1d16;border:1px solid rgba(22,196,91,.45);border-radius:14px;padding:13px 44px 13px 16px;color:#e8efe9;font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-shadow:0 18px 50px -14px rgba(0,0,0,.75)}
+    #tt-live.on{display:flex}
+    #tt-live b{color:#fff}
+    #tt-live.slow{border-color:#ffb020}
+    #tt-live.busy::before{content:"";width:15px;height:15px;border:2px solid rgba(22,196,91,.3);border-top-color:#16c45b;border-radius:50%;animation:tt-spin 1s linear infinite;flex:0 0 auto}
+    @keyframes tt-spin{to{transform:rotate(360deg)}}
+    #tt-live-share{display:flex;flex-wrap:wrap;gap:7px}
+    #tt-live-share:empty{display:none}
+    #tt-live-share a,#tt-live-share button{background:rgba(22,196,91,.14);border:1px solid rgba(22,196,91,.4);color:#dff3e7;border-radius:999px;padding:7px 13px;font:700 12px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-decoration:none;cursor:pointer}
+    #tt-live-share a:first-child{background:linear-gradient(145deg,#16c45b,#007a33);border-color:transparent;color:#052012}
+    #tt-live-x,.tt-note-pop button{position:absolute;top:8px;right:8px;background:none;border:none;color:#9bb3a5;font-size:14px;line-height:1;padding:6px;cursor:pointer}
+    #tt-live-x:hover,.tt-note-pop button:hover{color:#fff}
+    #tt-notes{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:100000;width:min(460px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px}
+    .tt-note-pop{position:relative;background:#0f1d16;border:1px solid rgba(22,196,91,.45);border-radius:12px;padding:12px 40px 12px 15px;color:#e8efe9;font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-shadow:0 14px 40px -12px rgba(0,0,0,.7);overflow-wrap:anywhere}
+    .tt-note-pop.bad{background:#2a1f08;border-color:#ffb020}
+    body.tt-busy::after{content:"Getting your photo ready…";position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:100000;background:#0f1d16;border:1px solid rgba(22,196,91,.45);border-radius:12px;padding:12px 18px;color:#fff;font:600 14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+    [class*="-PreviewPaneContainer-ControlPaneContainer"]{padding-bottom:84px !important}   /* the last lines can scroll clear of the Toolkit button */
+    /* the article's own buttons: when there is little room (phone, or a tablet with the preview open) they
+       get a row to themselves, with the Rich Text / Markdown switch under it */
+    [class*="-EditorControlBar"]{container:tt-bar/inline-size}
+    @container tt-bar (max-width:560px){
+      [class*="-ToolbarContainer"]{flex-wrap:wrap;gap:6px 0;padding:8px 10px !important}
+      [class*="-ToolbarContainer"]>div{flex:1 1 100%;justify-content:flex-end}
+      [class*="-ToolbarContainer"]>div:first-child{display:flex;flex-wrap:wrap}
+      [class*="-ToolbarContainer"]>div:first-child>*{flex:1 0 32px;min-width:0;padding-left:0;padding-right:0}
+      [class*="-ToolbarContainer"]>div:first-child>*:last-child [class*="-DropdownList"]{left:auto !important;right:0 !important}   /* the + menu opens to the left, or it ends up under the preview */
+    }
+    /* ---- writing on a phone: the CMS insists on 800px, so the form takes the whole screen and the
+       preview opens over it (eye button) ---- */
+    @media(max-width:799px){
+      [class*="-EditorContainer"],[class*="-ToolbarContainer"]{min-width:0 !important}
+      .SplitPane .Pane1{flex:1 0 100% !important;width:100% !important}
+      .SplitPane .Resizer{display:none}
+      .SplitPane .Pane2{position:absolute !important;inset:0;width:100% !important;z-index:5;background:#0c1410}
+      [class*="-ToolbarSectionBackLink"]{padding-left:8px !important;padding-right:8px !important;flex:0 1 auto;min-width:0}
+      [class*="-ToolbarSectionBackLink"] [class*="-BackCollection"]{display:none}
+      [class*="-ToolbarSectionMain"]{flex:1 1 auto;padding:0 !important;justify-content:flex-end}
+      [class*="-ToolbarSectionMeta"]{display:none !important}   /* log out and the site link are one tap away, on the list */
+      #tt-score{display:none !important}
+      #tt-live{left:12px;right:12px;bottom:12px;transform:none;width:auto;max-width:none}
+      body.tt-live-on #tt-toolkit-btn,body.tt-live-on #tt-wordcount{display:none !important}
+      #tt-wordcount{display:none !important}
+      .tt-select{font-size:16px}   /* smaller text makes iPhones zoom in */
+      /* the preview button moves into the top bar: below it, it covered the + button. The list page has
+         "ViewControlsSection" and the like, so the space at the end matters */
+      [class*="-ViewControls "]{position:fixed !important;top:13px !important;right:8px !important;z-index:301 !important}
+      [class*="-ViewControls "] button[title*="scroll"]{display:none}   /* nothing to scroll along with here */
+      /* and the rest of the top bar makes room for it: status on two lines, a bin instead of "Delete entry" */
+      [class*="-BackStatus"]{font-size:11px !important;line-height:1.15 !important;max-width:74px;height:auto !important;padding:0 !important}
+      [class*="-ToolbarSectionMain"] [class*="-buttonMargin"]{margin:0 0 0 6px !important}
+      [class*="-DeleteButton"]{width:36px;padding:0 !important;font-size:0 !important}
+      [class*="-DeleteButton"]::before{content:"🗑️";font-size:16px}
+      [class*="-PreviewButtonContainer"]{display:none !important}
+    }
+    @media(max-width:350px){ [class*="-ToolbarSectionMain"] [class*="-StyledDropdownButton"]{font-size:12px !important;padding-left:10px !important;padding-right:26px !important} }
     /* Hide the floating toolbar + scoreboard until a GitHub login succeeds */
     body:not(.tt-authed) #tt-toolkit-btn,
     body:not(.tt-authed) #tt-wordcount,
@@ -189,44 +278,18 @@
 </head>
 <body>
   <!-- The CMS itself -->
-  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+  <!-- Locked to one version, so an update can't change or break the editor overnight. The integrity
+       hash makes the browser refuse anything else; the second address is the same file, in case the
+       first is down. To update: change the version in both lines, put in the new hash
+       (openssl dgst -sha384 -binary decap-cms.js | openssl base64 -A) and try the editor locally first. -->
+  <script src="https://cdn.jsdelivr.net/npm/decap-cms@3.20.0/dist/decap-cms.js" integrity="sha384-HwuwUUFG7xQ+KVx/w3JXTR0f8lFB70dK+z1dLpZcbwrE2d8r6b18AxDgX4iuUl12" crossorigin="anonymous"></script>
+  <script>window.CMS || document.write('<script src="https://unpkg.com/decap-cms@3.20.0/dist/decap-cms.js" integrity="sha384-HwuwUUFG7xQ+KVx/w3JXTR0f8lFB70dK+z1dLpZcbwrE2d8r6b18AxDgX4iuUl12" crossorigin="anonymous"><\/script>');</script>
+  <script>window.CMS || document.write('<p style="margin:18vh auto;max-width:420px;padding:0 20px;text-align:center;color:#e8efe9;font:17px/1.6 sans-serif">The editor couldn\'t load. Check your internet connection, then reload this page.</p>');</script>
+  <script src="/js/marked.min.js?v=dev"></script>
+  <script src="/js/shared.js?v=dev"></script>
   <script>
     if (window.CMS) {
-      /* 1) Style the live preview pane so it looks like the real Tatum Time blog. */
-      CMS.registerPreviewStyle(
-        "@import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');" +
-        "body{background:#0b120e;color:#e8efe9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.65;padding:26px 30px;margin:0}" +
-        "h1,h2,h3,h4{color:#fff;font-family:'Anton',sans-serif;letter-spacing:.4px;line-height:1.15;margin:1.3em 0 .45em;text-transform:uppercase}" +
-        "h1{font-size:2rem}h2{font-size:1.55rem}h3{font-size:1.25rem}h4{font-size:1.05rem}" +
-        "p{margin:0 0 1em}" +
-        "a{color:#16c45b;text-decoration:none}a:hover{text-decoration:underline}" +
-        "strong,b{color:#fff}" +
-        "img{max-width:100%;height:auto;border-radius:12px;margin:16px 0;display:block}" +
-        "blockquote{border-left:3px solid #16c45b;margin:16px 0;padding:6px 18px;color:#9bb3a5;background:rgba(22,196,91,.06);border-radius:0 10px 10px 0}" +
-        "code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;font-size:.9em}" +
-        "ul,ol{padding-left:1.35em;margin:0 0 1em}li{margin:.25em 0}" +
-        "hr{border:none;border-top:1px solid rgba(255,255,255,.12);margin:22px 0}" +
-        "iframe{max-width:100%;border-radius:12px;margin:16px 0}" +
-        ".tt-green{background:rgba(22,196,91,.16);color:#16c45b;font-weight:700;border:1px solid rgba(22,196,91,.35);padding:1px 8px;border-radius:6px}" +
-        ".post-score{display:inline-flex;flex-direction:column;gap:2px;background:linear-gradient(165deg,#0f1d16,#0a1510);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 22px;margin:18px 0}" +
-        ".post-score .ps-row{display:flex;justify-content:space-between;gap:30px;padding:5px 0;color:#9bb3a5}" +
-        ".post-score .ps-team{font-weight:700}.post-score .ps-score{font-family:'Anton',sans-serif;font-size:1.4rem;min-width:46px;text-align:right;letter-spacing:1px}" +
-        ".post-score .ps-win .ps-team,.post-score .ps-win .ps-score{color:#16c45b}" +
-        ".pull-quote{margin:26px 0;padding:4px 0 4px 22px;border-left:4px solid #16c45b}.pull-quote p{font-size:1.35rem;line-height:1.42;color:#fff;font-weight:600;margin:0}.pull-quote cite{display:block;margin-top:10px;color:#16c45b;font-style:normal;font-weight:700;font-size:.9rem}" +
-        ".stat-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;background:linear-gradient(165deg,#0f1d16,#0a1510);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 18px;margin:18px 0}.stat-line .sl-name{font-weight:800;color:#fff}.stat-line .sl-stats{color:#16c45b;font-weight:700}" +
-        ".callout{display:flex;gap:12px;align-items:flex-start;background:rgba(191,161,90,.08);border:1px solid rgba(191,161,90,.3);border-radius:12px;padding:14px 16px;margin:18px 0}.callout .co-ico{font-size:1.3rem}.callout .co-text{line-height:1.55}" +
-        ".grade-badge{display:flex;align-items:center;gap:16px;background:linear-gradient(165deg,#0f1d16,#0a1510);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px 20px;margin:20px 0}.grade-badge .gb-grade{font-family:'Anton',sans-serif;font-size:2.5rem;line-height:1;width:74px;height:74px;flex:0 0 auto;display:grid;place-items:center;border-radius:14px;color:#fff}.grade-badge .gb-body{display:flex;flex-direction:column;gap:3px}.grade-badge .gb-label{font-weight:800;color:#fff;font-size:1.06rem}.grade-badge .gb-note{color:#9bb3a5;font-size:.9rem}" +
-        ".gb-a{background:linear-gradient(145deg,#16c45b,#04531f)}.gb-b{background:linear-gradient(145deg,#39a86f,#0a3a24)}.gb-c{background:linear-gradient(145deg,#bfa15a,#6e5a25)}.gb-d{background:linear-gradient(145deg,#d98a3b,#7a4715)}.gb-f{background:linear-gradient(145deg,#d95b5b,#7a1f1f)}" +
-        "figure{margin:20px 0}figure img{margin:0 auto 8px}figcaption{text-align:center;color:#9bb3a5;font-size:.82rem;font-style:italic;padding:0 12px}" +
-        ".stat-hero{text-align:center;background:linear-gradient(165deg,#0f1d16,#0a1510);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:26px 20px;margin:22px 0}.stat-hero .sh-num{display:block;font-family:'Anton',sans-serif;font-size:4rem;line-height:1;color:#16c45b}.stat-hero .sh-cap{display:block;margin-top:10px;color:#d7e2db;font-weight:600}" +
-        ".tale-tape{background:linear-gradient(165deg,#0f1d16,#0a1510);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 18px 8px;margin:22px 0}.tale-tape .tt-head{display:flex;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)}.tale-tape .tt-a,.tale-tape .tt-b{font-weight:800;color:#fff;flex:1}.tale-tape .tt-b{text-align:right}.tale-tape .tt-vs{color:#16c45b;font-family:'Anton',sans-serif;letter-spacing:1.5px}.tale-tape .tt-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0}.tale-tape .tt-va,.tale-tape .tt-vb{font-family:'Anton',sans-serif;font-size:1.2rem;color:#fff;flex:1}.tale-tape .tt-vb{text-align:right}.tale-tape .tt-stat{color:#9bb3a5;font-size:.68rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;padding:0 6px}" +
-        ".timeline{margin:22px 0}.timeline .tl-title{font-family:'Anton',sans-serif;color:#fff;font-size:1.15rem;margin-bottom:14px}.timeline .tl-item{position:relative;padding:0 0 16px 24px;border-left:2px solid rgba(22,196,91,.3)}.timeline .tl-item:last-child{border-left-color:transparent}.timeline .tl-item::before{content:'';position:absolute;left:-7px;top:3px;width:12px;height:12px;border-radius:50%;background:#16c45b}.timeline .tl-when{color:#16c45b;font-weight:800;font-size:.72rem;letter-spacing:1px;text-transform:uppercase;margin-right:9px}.timeline .tl-what{color:#d7e2db}" +
-        ".rating{background:linear-gradient(165deg,#0f1d16,#0a1510);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px 18px;margin:22px 0}.rating .rt-title{font-weight:800;color:#fff;margin-bottom:12px}.rating .rt-row{display:flex;align-items:center;gap:12px;margin:9px 0}.rating .rt-lbl{flex:0 0 100px;color:#9bb3a5;font-size:.85rem;font-weight:600}.rating .rt-bar{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.rating .rt-fill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#007a33,#16c45b)}.rating .rt-val{font-family:'Anton',sans-serif;color:#fff;min-width:44px;text-align:right}" +
-        ".cal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;margin:22px 0}.cal-card{background:linear-gradient(180deg,#0f1d16,#0a1510);border:1px solid rgba(255,255,255,.1);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.cal-top{background:linear-gradient(145deg,#16c45b,#007a33);color:#062a14;text-align:center;padding:5px;font-size:.66rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}.cal-day{font-family:'Anton',sans-serif;font-size:2.1rem;text-align:center;color:#fff;line-height:1;padding-top:8px}.cal-match{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 6px 4px}.cal-match .cal-vs{color:#9bb3a5;font-size:.72rem;font-weight:600}.cal-match b{color:#fff;font-size:.82rem;font-weight:700}.cal-res{text-align:center;font-family:'Anton',sans-serif;font-size:.95rem;letter-spacing:.5px;padding:4px 6px 11px}.cal-res.ww{color:#16c45b}.cal-res.ll{color:#ff7a7a}.cal-res.up{font-family:sans-serif;font-weight:700;font-size:.8rem;color:#bfa15a}.cal-foot{margin-top:auto;padding:2px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px}.cal-tv{font-size:.6rem;color:#9bb3a5;font-weight:700}.cal-note{font-size:.56rem;color:#bfa15a;font-weight:800;text-transform:uppercase}",
-        { raw: true }
-      );
-
-      /* 2) One-click YouTube button in the editor toolbar. Inserts a link the site auto-embeds. */
+      /* One-click YouTube button in the editor toolbar. Inserts a link the site auto-embeds. */
       CMS.registerEditorComponent({
         id: "youtube",
         label: "YouTube Video",
@@ -241,7 +304,11 @@
         }
       });
 
-      /* Game Score button — inserts a styled final-score card (winner highlighted green). */
+      /* "Start a recap" (tools.js) hands its cards over as [[score|..]] and [[stats|..]]. On the way the
+         CMS turns characters like ' into codes (&#039;), so those are read back here. */
+      function fromCode(s) { var t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; }
+
+      /* Game Score button - inserts a styled final-score card (winner highlighted green). */
       function scoreCard(o) {
         var a = parseInt(o.scoreA, 10), b = parseInt(o.scoreB, 10);
         var aw = (a > b) ? " ps-win" : "", bw = (b > a) ? " ps-win" : "";
@@ -259,15 +326,15 @@
           { name: "teamB", label: "Team B", widget: "string" },
           { name: "scoreB", label: "Team B score", widget: "number" }
         ],
-        pattern: /^<div class="post-score"><div class="ps-row[^"]*"><span class="ps-team">(.*?)<\/span><span class="ps-score">(\d+)<\/span><\/div><div class="ps-row[^"]*"><span class="ps-team">(.*?)<\/span><span class="ps-score">(\d+)<\/span><\/div><\/div>$/,
-        fromBlock: function (m) { return { teamA: m[1], scoreA: m[2], teamB: m[3], scoreB: m[4] }; },
+        pattern: /^<div class="post-score"><div class="ps-row[^"]*"><span class="ps-team">(.*?)<\/span><span class="ps-score">(\d+)<\/span><\/div><div class="ps-row[^"]*"><span class="ps-team">(.*?)<\/span><span class="ps-score">(\d+)<\/span><\/div><\/div>$|^\[\[score\|([^|\]]*)\|(\d+)\|([^|\]]*)\|(\d+)\]\]$/,   // second form: see "Start a recap" in tools.js
+        fromBlock: function (m) { return { teamA: m[1] || fromCode(m[5]), scoreA: m[2] || m[6], teamB: m[3] || fromCode(m[7]), scoreB: m[4] || m[8] }; },
         toBlock: function (o) { return (o.scoreA === "" && o.scoreB === "") ? "" : scoreCard(o); },
         toPreview: function (o) { return scoreCard(o); }
       });
 
-      /* Pull Quote button — a big styled emphasis quote with optional attribution. */
+      /* Pull Quote button - a big styled emphasis quote with optional attribution. */
       function quoteHtml(o) {
-        var cite = (o.cite && o.cite.trim()) ? "<cite>— " + o.cite + "</cite>" : "";
+        var cite = (o.cite && o.cite.trim()) ? "<cite>- " + o.cite + "</cite>" : "";
         return '<div class="pull-quote"><p>' + (o.text || "") + "</p>" + cite + "</div>";
       }
       CMS.registerEditorComponent({
@@ -277,13 +344,13 @@
           { name: "text", label: "Quote", widget: "string" },
           { name: "cite", label: "Who said it", widget: "string", required: false }
         ],
-        pattern: /^<div class="pull-quote"><p>([\s\S]*?)<\/p>(?:<cite>— ([\s\S]*?)<\/cite>)?<\/div>$/,
+        pattern: /^<div class="pull-quote"><p>([\s\S]*?)<\/p>(?:<cite>[-\u2014] ([\s\S]*?)<\/cite>)?<\/div>$/,
         fromBlock: function (m) { return { text: m[1], cite: m[2] || "" }; },
         toBlock: function (o) { return (o.text && o.text.trim()) ? quoteHtml(o) : ""; },
         toPreview: function (o) { return quoteHtml(o); }
       });
 
-      /* Player Stat Line button — a clean "Name — 28.3 PPG · 8.1 RPG" card. */
+      /* Player Stat Line button - a clean "Name - 28.3 PPG · 8.1 RPG" card. */
       function statHtml(o) {
         var stats = [o.stat1, o.stat2, o.stat3, o.stat4].filter(function (s) { return s && s.trim(); }).join(" · ");
         return '<div class="stat-line"><span class="sl-name">' + (o.name || "") + '</span><span class="sl-stats">' + stats + "</span></div>";
@@ -298,16 +365,16 @@
           { name: "stat3", label: "Stat 3 (e.g. 5.4 APG)", widget: "string", required: false },
           { name: "stat4", label: "Stat 4", widget: "string", required: false }
         ],
-        pattern: /^<div class="stat-line"><span class="sl-name">(.*?)<\/span><span class="sl-stats">(.*?)<\/span><\/div>$/,
+        pattern: /^<div class="stat-line"><span class="sl-name">(.*?)<\/span><span class="sl-stats">(.*?)<\/span><\/div>$|^\[\[stats\|([^|\]]*)\|([^\]]*)\]\]$/,
         fromBlock: function (m) {
-          var s = (m[2] || "").split(" · ");
-          return { name: m[1], stat1: s[0] || "", stat2: s[1] || "", stat3: s[2] || "", stat4: s[3] || "" };
+          var s = (m[2] || fromCode(m[4])).split(" · ");
+          return { name: m[1] || fromCode(m[3]), stat1: s[0] || "", stat2: s[1] || "", stat3: s[2] || "", stat4: s[3] || "" };
         },
         toBlock: function (o) { return (o.name && o.name.trim()) ? statHtml(o) : ""; },
         toPreview: function (o) { return statHtml(o); }
       });
 
-      /* Callout Box button — a styled "Editor's note / Fun fact" box. */
+      /* Callout Box button - a styled "Editor's note / Fun fact" box. */
       function calloutHtml(o) {
         return '<div class="callout"><span class="co-ico">' + (o.emoji || "☘️") + '</span><span class="co-text">' + (o.text || "") + "</span></div>";
       }
@@ -324,7 +391,7 @@
         toPreview: function (o) { return calloutHtml(o); }
       });
 
-      /* Grade Badge button — a big letter-grade card (A+, B-, …), colored by grade. */
+      /* Grade Badge button - a big letter-grade card (A+, B-, …), colored by grade. */
       function gradeClass(g) {
         var L = (String(g || "").trim().charAt(0) || "").toUpperCase();
         return (L === "A" || L === "B" || L === "C" || L === "D" || L === "F") ? L.toLowerCase() : "b";
@@ -348,7 +415,7 @@
         toPreview: function (o) { return gradeHtml(o); }
       });
 
-      /* Big Stat — a giant number with a caption. */
+      /* Big Stat - a giant number with a caption. */
       function statHeroHtml(o) {
         return '<div class="stat-hero"><span class="sh-num">' + (o.num || "") + '</span><span class="sh-cap">' + (o.caption || "") + "</span></div>";
       }
@@ -365,7 +432,7 @@
         toPreview: function (o) { return statHeroHtml(o); }
       });
 
-      /* Head-to-Head — a two-column "Tale of the Tape" stat compare. */
+      /* Head-to-Head - a two-column "Tale of the Tape" stat compare. */
       function h2hHtml(o) {
         var rows = "";
         for (var i = 1; i <= 4; i++) {
@@ -381,17 +448,17 @@
           { name: "nameA", label: "Left name", widget: "string", default: "Celtics" },
           { name: "nameB", label: "Right name", widget: "string" },
           { name: "stat1", label: "Stat 1 label (e.g. PPG)", widget: "string", required: false },
-          { name: "a1", label: "Stat 1 — left value", widget: "string", required: false },
-          { name: "b1", label: "Stat 1 — right value", widget: "string", required: false },
+          { name: "a1", label: "Stat 1 - left value", widget: "string", required: false },
+          { name: "b1", label: "Stat 1 - right value", widget: "string", required: false },
           { name: "stat2", label: "Stat 2 label", widget: "string", required: false },
-          { name: "a2", label: "Stat 2 — left", widget: "string", required: false },
-          { name: "b2", label: "Stat 2 — right", widget: "string", required: false },
+          { name: "a2", label: "Stat 2 - left", widget: "string", required: false },
+          { name: "b2", label: "Stat 2 - right", widget: "string", required: false },
           { name: "stat3", label: "Stat 3 label", widget: "string", required: false },
-          { name: "a3", label: "Stat 3 — left", widget: "string", required: false },
-          { name: "b3", label: "Stat 3 — right", widget: "string", required: false },
+          { name: "a3", label: "Stat 3 - left", widget: "string", required: false },
+          { name: "b3", label: "Stat 3 - right", widget: "string", required: false },
           { name: "stat4", label: "Stat 4 label", widget: "string", required: false },
-          { name: "a4", label: "Stat 4 — left", widget: "string", required: false },
-          { name: "b4", label: "Stat 4 — right", widget: "string", required: false }
+          { name: "a4", label: "Stat 4 - left", widget: "string", required: false },
+          { name: "b4", label: "Stat 4 - right", widget: "string", required: false }
         ],
         pattern: /^<div class="tale-tape"><div class="tt-head"><span class="tt-a">([\s\S]*?)<\/span><span class="tt-vs">vs<\/span><span class="tt-b">([\s\S]*?)<\/span><\/div>([\s\S]*?)<\/div>$/,
         fromBlock: function (m) {
@@ -403,7 +470,7 @@
         toPreview: function (o) { return h2hHtml(o); }
       });
 
-      /* Key Moments — a vertical timeline of game moments. */
+      /* Key Moments - a vertical timeline of game moments. */
       function timelineHtml(o) {
         var items = "";
         for (var i = 1; i <= 5; i++) {
@@ -417,16 +484,16 @@
         label: "Key Moments",
         fields: [
           { name: "title", label: "Title", widget: "string", default: "Key Moments" },
-          { name: "when1", label: "Moment 1 — when (e.g. Q1)", widget: "string", required: false },
-          { name: "what1", label: "Moment 1 — what happened", widget: "string", required: false },
-          { name: "when2", label: "Moment 2 — when", widget: "string", required: false },
-          { name: "what2", label: "Moment 2 — what happened", widget: "string", required: false },
-          { name: "when3", label: "Moment 3 — when", widget: "string", required: false },
-          { name: "what3", label: "Moment 3 — what happened", widget: "string", required: false },
-          { name: "when4", label: "Moment 4 — when", widget: "string", required: false },
-          { name: "what4", label: "Moment 4 — what happened", widget: "string", required: false },
-          { name: "when5", label: "Moment 5 — when", widget: "string", required: false },
-          { name: "what5", label: "Moment 5 — what happened", widget: "string", required: false }
+          { name: "when1", label: "Moment 1 - when (e.g. Q1)", widget: "string", required: false },
+          { name: "what1", label: "Moment 1 - what happened", widget: "string", required: false },
+          { name: "when2", label: "Moment 2 - when", widget: "string", required: false },
+          { name: "what2", label: "Moment 2 - what happened", widget: "string", required: false },
+          { name: "when3", label: "Moment 3 - when", widget: "string", required: false },
+          { name: "what3", label: "Moment 3 - what happened", widget: "string", required: false },
+          { name: "when4", label: "Moment 4 - when", widget: "string", required: false },
+          { name: "what4", label: "Moment 4 - what happened", widget: "string", required: false },
+          { name: "when5", label: "Moment 5 - when", widget: "string", required: false },
+          { name: "what5", label: "Moment 5 - what happened", widget: "string", required: false }
         ],
         pattern: /^<div class="timeline"><div class="tl-title">([\s\S]*?)<\/div>([\s\S]*?)<\/div>$/,
         fromBlock: function (m) {
@@ -438,7 +505,7 @@
         toPreview: function (o) { return timelineHtml(o); }
       });
 
-      /* Rating Meter — labeled 0-10 bars. */
+      /* Rating Meter - labeled 0-10 bars. */
       function ratingHtml(o) {
         var rows = "";
         for (var i = 1; i <= 4; i++) {
@@ -474,7 +541,7 @@
         toPreview: function (o) { return ratingHtml(o); }
       });
 
-      /* Game Calendar — a schedule strip styled like the Celtics Central "Schedule" tab. */
+      /* Game Calendar - a schedule strip styled like the Celtics Central "Schedule" tab. */
       function calHtml(o) {
         var cards = "";
         for (var i = 1; i <= 4; i++) {
@@ -498,26 +565,26 @@
         id: "gamecalendar",
         label: "Game Calendar",
         fields: [
-          { name: "month1", label: "Game 1 — month (e.g. APR)", widget: "string", required: false },
-          { name: "day1", label: "Game 1 — day (e.g. 10)", widget: "string", required: false },
-          { name: "match1", label: "Game 1 — matchup (e.g. vs Pelicans or @ Heat)", widget: "string", required: false },
-          { name: "res1", label: "Game 1 — result or time (e.g. W 144-118 or 7:30 PM)", widget: "string", required: false },
-          { name: "tv1", label: "Game 1 — TV channel (optional, e.g. ESPN)", widget: "string", required: false },
-          { name: "month2", label: "Game 2 — month", widget: "string", required: false },
-          { name: "day2", label: "Game 2 — day", widget: "string", required: false },
-          { name: "match2", label: "Game 2 — matchup", widget: "string", required: false },
-          { name: "res2", label: "Game 2 — result or time", widget: "string", required: false },
-          { name: "tv2", label: "Game 2 — TV channel (optional)", widget: "string", required: false },
-          { name: "month3", label: "Game 3 — month", widget: "string", required: false },
-          { name: "day3", label: "Game 3 — day", widget: "string", required: false },
-          { name: "match3", label: "Game 3 — matchup", widget: "string", required: false },
-          { name: "res3", label: "Game 3 — result or time", widget: "string", required: false },
-          { name: "tv3", label: "Game 3 — TV channel (optional)", widget: "string", required: false },
-          { name: "month4", label: "Game 4 — month", widget: "string", required: false },
-          { name: "day4", label: "Game 4 — day", widget: "string", required: false },
-          { name: "match4", label: "Game 4 — matchup", widget: "string", required: false },
-          { name: "res4", label: "Game 4 — result or time", widget: "string", required: false },
-          { name: "tv4", label: "Game 4 — TV channel (optional)", widget: "string", required: false }
+          { name: "month1", label: "Game 1 - month (e.g. APR)", widget: "string", required: false },
+          { name: "day1", label: "Game 1 - day (e.g. 10)", widget: "string", required: false },
+          { name: "match1", label: "Game 1 - matchup (e.g. vs Pelicans or @ Heat)", widget: "string", required: false },
+          { name: "res1", label: "Game 1 - result or time (e.g. W 144-118 or 7:30 PM)", widget: "string", required: false },
+          { name: "tv1", label: "Game 1 - TV channel (optional, e.g. ESPN)", widget: "string", required: false },
+          { name: "month2", label: "Game 2 - month", widget: "string", required: false },
+          { name: "day2", label: "Game 2 - day", widget: "string", required: false },
+          { name: "match2", label: "Game 2 - matchup", widget: "string", required: false },
+          { name: "res2", label: "Game 2 - result or time", widget: "string", required: false },
+          { name: "tv2", label: "Game 2 - TV channel (optional)", widget: "string", required: false },
+          { name: "month3", label: "Game 3 - month", widget: "string", required: false },
+          { name: "day3", label: "Game 3 - day", widget: "string", required: false },
+          { name: "match3", label: "Game 3 - matchup", widget: "string", required: false },
+          { name: "res3", label: "Game 3 - result or time", widget: "string", required: false },
+          { name: "tv3", label: "Game 3 - TV channel (optional)", widget: "string", required: false },
+          { name: "month4", label: "Game 4 - month", widget: "string", required: false },
+          { name: "day4", label: "Game 4 - day", widget: "string", required: false },
+          { name: "match4", label: "Game 4 - matchup", widget: "string", required: false },
+          { name: "res4", label: "Game 4 - result or time", widget: "string", required: false },
+          { name: "tv4", label: "Game 4 - TV channel (optional)", widget: "string", required: false }
         ],
         pattern: /^<div class="cal-grid">([\s\S]*?)<\/div>$/,
         fromBlock: function (m) {
@@ -528,42 +595,23 @@
         toBlock: function (o) { return (o.day1 && String(o.day1).trim()) ? calHtml(o) : ""; },
         toPreview: function (o) { return calHtml(o); }
       });
-    }
 
-    /* 3) Render ==stat== as a green tag in the live preview (best-effort; harmless if it can't reach the frame). */
-    (function () {
-      var RE = /==([^=]+)==/;
-      function paintNode(doc, node) {
-        var text = node.nodeValue;
-        if (text.indexOf("==") < 0) return;
-        var frag = doc.createDocumentFragment(), last = 0, re = /==([^=]+)==/g, m;
-        while ((m = re.exec(text))) {
-          if (m.index > last) frag.appendChild(doc.createTextNode(text.slice(last, m.index)));
-          var span = doc.createElement("span"); span.className = "tt-green"; span.textContent = m[1];
-          frag.appendChild(span); last = m.index + m[0].length;
-        }
-        if (last < text.length) frag.appendChild(doc.createTextNode(text.slice(last)));
-        if (node.parentNode) node.parentNode.replaceChild(frag, node);
-      }
-      function paintDoc(doc) {
-        if (!doc || !doc.body) return;
-        var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false), targets = [], n;
-        while ((n = walker.nextNode())) {
-          if (n.nodeValue.indexOf("==") > -1) {
-            var p = n.parentNode;
-            if (p && p.nodeName !== "SCRIPT" && p.nodeName !== "STYLE" && !(p.classList && p.classList.contains("tt-green"))) targets.push(n);
-          }
-        }
-        targets.forEach(function (node) { paintNode(doc, node); });
-      }
-      setInterval(function () {
-        try {
-          document.querySelectorAll("iframe").forEach(function (f) {
-            try { var d = f.contentDocument; if (d && d.body) paintDoc(d); } catch (e) {}
-          });
-        } catch (e) {}
-      }, 600);
-    })();
+      /* Photo button - the CMS's own, minus the two confusing boxes ("Alt Text" and "Title"):
+         one caption box. An old title moves into the caption when a post is edited. */
+      CMS.registerEditorComponent({
+        id: "image",
+        label: "Photo",
+        fields: [
+          { name: "image", label: "Photo", widget: "image", media_library: { allow_multiple: false } },
+          { name: "alt", label: "Caption (shows under the photo)", widget: "string", required: false }
+        ],
+        pattern: /^!\[([^\]]*)\]\((.*?)(\s"([^"]*)")?\)/,
+        fromBlock: function (m) { return m && { image: m[2], alt: m[1] || m[4] || "" }; },
+        toBlock: function (o) { return "![" + String(o.alt || "").replace(/[\[\]]/g, "") + "](" + (o.image || "") + ")"; },
+        toPreview: function (o) { return '<img src="' + (o.image || "") + '" alt="">'; }
+      });
+      window.ttBlocks = { score: scoreCard, stats: statHtml, fromCode: fromCode };   // for admin/tools.js
+    }
   </script>
 
   <!-- ONE launcher for everything (recipes, roster, emojis, links, ideas, help) -->
@@ -573,69 +621,79 @@
     <div id="tt-help-panel">
       <button id="tt-help-close" onclick="document.getElementById('tt-help-overlay').classList.remove('open')" aria-label="Close">✕</button>
       <h2>🏀 Writing a Great Tatum Time Post</h2>
-      <div class="tt-sub">Everything's optional — plain writing already looks great. Use the preview on the right to see how it'll look.</div>
+      <div class="tt-sub">Everything's optional, plain writing already looks great. Use the preview on the right to see how it'll look.</div>
 
       <div class="tt-tips">
         <h3>⭐ Make it pop</h3>
         <ul>
-          <li>Give it a <b>punchy headline</b> — it's the first thing readers see.</li>
+          <li>Give it a <b>punchy headline</b>. It's the first thing readers see.</li>
           <li>Keep paragraphs <b>short</b>. Break up long posts with <b>headings</b>.</li>
-          <li>Add a <b>photo or YouTube clip</b> — posts with visuals get read more.</li>
+          <li>Add a <b>photo or YouTube clip</b>. Posts with visuals get read more.</li>
           <li>Sprinkle in <b>green stat tags</b> for the key numbers.</li>
           <li>Emojis work <b>anywhere</b> in your writing, not just the banner. 🍀🔥</li>
-          <li>Blank page? Start from a <b>📋 Recipe</b> or shuffle <b>💡 Ideas</b> — both in the ☘️ Toolkit.</li>
+          <li>Blank page? Start from a <b>📋 Recipe</b> or shuffle <b>💡 Ideas</b>, both in the ☘️ Toolkit.</li>
         </ul>
       </div>
 
-      <h3>🚀 One-click helpers — all inside ☘️ Toolkit (bottom-right)</h3>
+      <h3>🏀 A recap in one click</h3>
+      <p>After a game, press <b>✍️ Start a recap</b> on the Celtics scoreboard (on a phone: ☘️ Toolkit → <b>Game</b>). Tick the players you want, press the button, and a new post opens with the headline, the final score, the box score link and their stat lines already in place. You write the story and replace the <b>[blanks]</b>.</p>
+
+      <h3>✅ Before and after you publish</h3>
       <ul>
-        <li><b>📋 Recipes</b> — ready-made post structures (Game Recap, Trade Reaction, Player Spotlight, Power Rankings, Hot Take…). Hit <b>Copy</b>, paste into the <b>Article</b>, and fill in the blanks.</li>
-        <li><b>🏀 Roster</b> — the current roster, live. Click a name to copy it (spelled right, it auto-links to the player's card on the site).</li>
-        <li><b>😀 Emojis / 🔗 Links / 💡 Ideas</b> — banner-emoji picker, stat-lookup shortcuts, and a story-idea shuffler for blank-page days.</li>
-        <li><b>Celtics scoreboard</b> (bottom-left) — two magic buttons: <b>Copy last game as a Game Score</b> (a ready score card for a recap) and <b>Copy last-game stats link</b> (paste it into the <b>Game Box-Score Link</b> field).</li>
-        <li><b>✍️ Word count</b> — appears above the Toolkit button while you write, with the read time your post will show.</li>
+        <li><b>Before You Publish</b> (the box under the article) compares your scores and player names with the real box score and points out any <b>[blank]</b> you forgot. If something looks off, Publish asks you once. You can always press <b>Publish anyway</b>.</li>
+        <li>After Publish, a bar at the bottom tells you when the post is <b>really on the site</b> (usually 1 to 2 minutes), with the link and share buttons.</li>
+      </ul>
+
+      <h3>🚀 One-click helpers, all inside ☘️ Toolkit (bottom-right)</h3>
+      <ul>
+        <li><b>🏀 Game:</b> the last six games with every player's stat line. Start a recap, or copy a line, the score card or the box score link.</li>
+        <li><b>📋 Recipes:</b> ready-made post structures (Game Recap, Trade Reaction, Player Spotlight, Power Rankings, Hot Take…). Hit <b>Copy</b>, paste into the <b>Article</b>, and fill in the blanks.</li>
+        <li><b>👥 Roster:</b> the current roster, live. Click a name to copy it (spelled right, it auto-links to the player's card on the site).</li>
+        <li><b>😀 Emojis / 🔗 Links / 💡 Ideas:</b> banner-emoji picker, stat-lookup shortcuts, and a story-idea shuffler for blank-page days.</li>
+        <li><b>Celtics scoreboard</b> (bottom-left of the post list): the last result, the next game, and <b>Start a recap</b>.</li>
+        <li><b>✍️ Word count:</b> appears above the Toolkit button while you write, with the read time your post will show.</li>
         <li class="tt-note">Recipes and blocks paste cleanest in the editor's <b>Markdown</b> view (the toggle at the top of the writing box). Switch back to normal view anytime.</li>
       </ul>
 
-      <h3>📝 The fields at the top — what each one does</h3>
+      <h3>📝 The fields at the top: what each one does</h3>
       <ul>
-        <li><b>Headline</b> — the post's title.</li>
-        <li><b>Banner Emoji</b> — one emoji shown on the post's card (🏀 🍀 🔥 🏆 🎯).</li>
-        <li><b>Hero Photo</b> — the big photo at the top of the post (details below). Optional.</li>
-        <li><b>Hero Photo Focus</b> — which part of that photo to keep when it crops to a banner (Center / Top / Bottom / Left / Right).</li>
-        <li><b>Category</b> — pick one: Recap, Analysis, News, Playoffs, Draft, Roster, or Milestone. It shows as a tag and powers the category filter buttons.</li>
-        <li><b>⭐ Feature this post</b> — turn ON to pin it to the big "Featured Post" spot on the homepage. Leave OFF and your newest post is featured automatically. Only turn it on for one post.</li>
-        <li><b>Date</b> — pick from the calendar (new posts default to today). It <b>orders your posts</b>, and a <b>future date schedules the post</b> — it stays hidden on the site until that day.</li>
-        <li><b>Game Box-Score Link</b> — adds a "See full game stats" button (see below).</li>
-        <li><b>Article</b> — the post body, where you write.</li>
+        <li><b>Headline:</b> the post's title.</li>
+        <li><b>Banner Emoji:</b> one emoji shown on the post's card (🏀 🍀 🔥 🏆 🎯).</li>
+        <li><b>Hero Photo:</b> the big photo at the top of the post (details below). Optional.</li>
+        <li><b>Hero Photo Focus:</b> which part of that photo to keep when it crops to a banner. <b>Automatic</b> works for most photos.</li>
+        <li><b>Category:</b> Recap, Analysis, News, Playoffs, Draft, Roster or Milestone. It shows as a tag and powers the category filter buttons.</li>
+        <li><b>⭐ Keep in the big homepage spot until:</b> usually leave this empty, your newest post gets the big spot by itself. Pick a day only if a post should hold the spot even when newer ones come out.</li>
+        <li><b>Date:</b> today is filled in for a new post. It <b>orders your posts</b>, and a <b>future date schedules the post</b>: it stays hidden on the site until that day.</li>
+        <li><b>Game Box-Score Link:</b> adds a "See full game stats" button (see below).</li>
+        <li><b>Article:</b> the post body, where you write.</li>
       </ul>
 
       <h3>📋 Post starters <span class="tt-note">(the structures behind the Recipes button)</span></h3>
-      <p><b>🏀 Game recap:</b> Final score → 1–2 standout performers (with <span class="tt-tag">stat tags</span>) → the turning point → what's next.</p>
+      <p><b>🏀 Game recap:</b> Final score → 1-2 standout performers (with <span class="tt-tag">stat tags</span>) → the turning point → what's next.</p>
       <p><b>📰 Trade / news reaction:</b> What happened → why it matters for the C's → your grade or hot take.</p>
       <p><b>⭐ Player spotlight:</b> Quick intro → the numbers that pop → why he matters to the team.</p>
 
       <h3>🟢 Green stat tags</h3>
       <p>Wrap any stat in <code>==</code> to make a green highlight:</p>
       <p>Tatum went off for <code>==28.3 PPG==</code> → <span class="tt-tag">28.3 PPG</span> on the live site.</p>
-      <p class="tt-note">The preview usually paints these green as you type; if one ever shows as plain <code>==28.3 PPG==</code> there, don't worry — it always turns green on the published site.</p>
+      <p class="tt-note">The preview shows them green too, just like the site.</p>
 
       <h3>✍️ Formatting toolbar</h3>
       <p>Use the toolbar above the writing box for <b>bold</b>, <i>italics</i>, <b>Headings</b>, bullet/numbered lists, links, and quotes. Use Headings to break a longer post into clear sections.</p>
       <ul>
-        <li><b>Add a link:</b> select some words, click the <b>link</b> button, and paste any web address — a news article, an NBA page, or even one of your own Tatum Time posts.</li>
-        <li><b>Quote button</b> (") — makes a short quote with a green bar, great for quoting a player or reporter. For a big emphasis quote, use the <b>Pull Quote</b> block instead.</li>
+        <li><b>Add a link:</b> select some words, click the <b>link</b> button, and paste any web address: a news article, an NBA page, or even one of your own Tatum Time posts.</li>
+        <li><b>Quote button</b> ("): makes a short quote with a green bar, great for quoting a player or reporter. For a big emphasis quote, use the <b>Pull Quote</b> block instead.</li>
         <li><b>Prefer typing?</b> You can type markdown directly: <code>## Heading</code>, <code>**bold**</code>, <code>- list item</code>, <code>&gt; quote</code>.</li>
       </ul>
       <div class="tt-ex"><div class="exlbl">Example</div>
-        Read the <a class="ex-link" href="#">full story here</a> — that's a link.
-        <blockquote class="ex-bq" style="margin-top:10px">"We're built for this moment." — a short quote with the green bar.</blockquote>
+        Read the <a class="ex-link" href="#">full story here</a> (that's a link).
+        <blockquote class="ex-bq" style="margin-top:10px">"We're built for this moment." (A short quote with the green bar.)</blockquote>
         <div style="margin-top:10px">Typing markdown works too: <code>**bold**</code> → <b>bold</b>, &nbsp;<code>*italics*</code> → <i>italics</i>, &nbsp;<code>## Heading</code> → a section heading.</div>
       </div>
 
-      <h3>✨ Automatic styling <span class="tt-note">(happens on its own — you do nothing)</span></h3>
+      <h3>✨ Automatic styling <span class="tt-note">(happens on its own, you do nothing)</span></h3>
       <ul>
-        <li>The first letter of your post gets a big green magazine-style <b>drop cap</b>, and the opening paragraph shows a bit larger — so intros pop.</li>
+        <li>The first letter of your post gets a big green magazine-style <b>drop cap</b>, and the opening paragraph shows a bit larger, so intros pop.</li>
         <li>Your <b>Headings</b> get a green accent bar automatically.</li>
         <li>Type <code>---</code> on its own line to drop a <b>shamrock divider</b> ☘ between sections.</li>
       </ul>
@@ -646,116 +704,116 @@
       </div>
 
       <h3>🔗 Player names link themselves</h3>
-      <p>Type a <b>current player's or legend's full name</b> and it turns into a green link that jumps to their card in the Franchise section — no effort needed. Spell names using the <b>roster list</b> inside 📋 Post Recipes. <span class="tt-note">(Only current-roster players and listed legends link — traded-away players won't, so there are no dead links.)</span></p>
+      <p>Type a <b>current player's or legend's full name</b> and it turns into a green link that jumps to their card in the Franchise section, no effort needed. Spell names using the <b>👥 Roster</b> tab in the Toolkit. <span class="tt-note">(Only current-roster players and listed legends link. Traded-away players won't, so there are no dead links.)</span></p>
       <div class="tt-ex"><div class="exlbl">Example</div>Boston's <span class="ex-plink">Jayson Tatum</span> leads the way. → the name becomes a clickable link.</div>
 
       <h3>📸 Photos</h3>
       <ul>
-        <li>Click the image button and upload — it auto-resizes to fit.</li>
-        <li>Type a <b>description</b> when you add a photo and it shows as a small <b>caption</b> underneath it on the site.</li>
-        <li>The little thumbnail sometimes doesn't show while attaching — that's cosmetic. Check the <b>preview</b> to confirm the photo's there.</li>
-        <li><b>Reuse a photo:</b> the image button remembers past uploads — pick one from the list instead of uploading it again.</li>
+        <li>In the article, click the <b>"+"</b> → <b>Photo</b> → <b>Choose an image</b> → <b>Upload</b>.</li>
+        <li>Whatever you type under <b>Caption</b> shows as a small line underneath the photo on the site.</li>
+        <li>The <b>preview</b> shows a new photo right away, before you publish.</li>
+        <li><b>Reuse a photo:</b> the image window remembers past uploads, so pick one from the list instead of uploading it again.</li>
         <li>You can add <b>several photos</b> in one post.</li>
       </ul>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="ex-figimg">🏀 your photo</div>
-        <div class="ex-figcap">Your photo's description shows here as a caption.</div>
+        <div class="ex-figcap">Your caption shows here.</div>
       </div>
 
       <div class="tt-tips">
-        <h3>🗜️ Big photos shrink themselves now</h3>
-        <p>Upload photos straight off your phone — <b>no shrinking needed</b>. When the site publishes, any big photo is automatically resized and compressed (about 1600px wide), so pages stay fast on their own.</p>
-        <p class="tt-note"><b>💡 Tip:</b> for photos, <b>JPG</b> still beats PNG — use JPG for pictures, PNG only for screenshots of stats/graphics.</p>
+        <h3>🗜️ Big photos shrink themselves</h3>
+        <p>Upload photos and screenshots as they are. Big ones are made smaller <b>before they go up</b> (a 16 MB screenshot ends up around 0.4 MB) and look the same on the site. A short note tells you when that happened.</p>
+        <p class="tt-note"><b>💡 Good to know:</b> videos and HEIC files (some iPhone photos) don't work as photos on a website. The editor stops them and tells you what to do instead.</p>
       </div>
 
       <h3>🖼️ Hero Photo</h3>
-      <p>Set a <b>Hero Photo</b> (field near the top) and it shows big at the top of the post and on the post cards. Leave it blank and the <b>first photo in your article</b> is used automatically — so old posts already look great.</p>
-      <p>The top photo crops to a wide banner. If it cuts off the important part, use <b>Hero Photo Focus</b> to pick which part to keep in view (e.g. <b>Top</b> to keep a face). Most photos look best on <b>Center</b>.</p>
-      <div class="tt-ex"><div class="exlbl">Example — wide banner at the top of the post</div>
+      <p>Set a <b>Hero Photo</b> (field near the top) and it shows big at the top of the post and on the post cards. Leave it blank and the <b>first photo in your article</b> is used automatically, so old posts already look great.</p>
+      <p>The top photo crops to a wide banner. If it cuts off the important part, use <b>Hero Photo Focus</b> to pick which part to keep in view, and check the preview. <b>Automatic</b> keeps faces in view on most photos.</p>
+      <div class="tt-ex"><div class="exlbl">Example: wide banner at the top of the post</div>
         <div class="ex-hero">🖼️ your featured photo, cropped to a wide banner</div>
       </div>
 
       <h3>▶️ YouTube videos</h3>
-      <p>Two ways: paste a link on its <b>own line</b>, OR click the <b>"+"</b> in the editor → <b>"YouTube Video"</b> and paste the link. (See the example under Special blocks below.)</p>
+      <p>Two ways: paste a link on its <b>own line</b>, OR click the <b>"+"</b> in the editor → <b>"YouTube Video"</b> and paste the link. If the link has a start time (like <code>t=170</code>), the video starts there.</p>
 
       <h3>➕ Special blocks (the "+" menu in the editor)</h3>
       <p class="tt-note">Click the <b>"+"</b> in the editor to drop any of these in.</p>
 
-      <p><b>Game Score</b> — a clean final-score card (winner shown in green). Shortcut: "Copy last game as a Game Score" on the scoreboard.</p>
+      <p><b>Game Score:</b> a clean final-score card (winner shown in green). "Start a recap" puts it in for you.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="post-score"><div class="ps-row ps-win"><span class="ps-team">Celtics</span><span class="ps-score">120</span></div><div class="ps-row"><span class="ps-team">Lakers</span><span class="ps-score">110</span></div></div>
       </div>
 
-      <p><b>Pull Quote</b> — a big emphasized quote, with optional attribution.</p>
+      <p><b>Pull Quote:</b> a big emphasized quote, with optional attribution.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
-        <div class="pull-quote"><p>This team is built to win now.</p><cite>— Dan MacLean</cite></div>
+        <div class="pull-quote"><p>This team is built to win now.</p><cite>- Dan MacLean</cite></div>
       </div>
 
-      <p><b>Player Stat Line</b> — a card like "Tatum — 28.3 PPG · 8.1 RPG · 5.4 APG".</p>
+      <p><b>Player Stat Line:</b> a card like "Tatum - 28.3 PPG · 8.1 RPG · 5.4 APG".</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="stat-line"><span class="sl-name">Jayson Tatum</span><span class="sl-stats">28.3 PPG · 8.1 RPG · 5.4 APG</span></div>
       </div>
 
-      <p><b>Grade Badge</b> — a big letter grade (A+, B-…) for trade/draft/game grades — colors itself (green A/B, gold C, red D/F).</p>
+      <p><b>Grade Badge:</b> a big letter grade (A+, B-…) for trade/draft/game grades. It colors itself (green A/B, gold C, red D/F).</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="grade-badge"><span class="gb-grade gb-a">A+</span><span><span class="gb-label">Trade Grade</span><br><span class="gb-note">Boston fleeced them.</span></span></div>
       </div>
 
-      <p><b>Callout Box</b> — a highlighted "Editor's note / fun fact" box.</p>
+      <p><b>Callout Box:</b> a highlighted "Editor's note / fun fact" box.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="callout"><span class="co-ico">💡</span><span class="co-text">Fun fact: this is a callout box.</span></div>
       </div>
 
-      <p><b>YouTube Video</b> — paste a link and it embeds.</p>
+      <p><b>YouTube Video:</b> paste a link and it embeds.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="ex-yt">▶</div>
       </div>
 
-      <p><b>Big Stat</b> — a giant number for the one stat that defines the post.</p>
+      <p><b>Big Stat:</b> a giant number for the one stat that defines the post.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
-        <div class="stat-hero"><span class="sh-num">29</span><span class="sh-cap">Threes — tied the NBA single-game record</span></div>
+        <div class="stat-hero"><span class="sh-num">29</span><span class="sh-cap">Threes, tied the NBA single-game record</span></div>
       </div>
 
-      <p><b>Head-to-Head</b> — a side-by-side "tale of the tape" stat compare.</p>
+      <p><b>Head-to-Head:</b> a side-by-side "tale of the tape" stat compare.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="tale-tape"><div class="tt-head"><span class="tt-a">Tatum</span><span class="tt-vs">vs</span><span class="tt-b">P. George</span></div><div class="tt-row"><span class="tt-va">28.3</span><span class="tt-stat">PPG</span><span class="tt-vb">18.1</span></div><div class="tt-row"><span class="tt-va">8.1</span><span class="tt-stat">RPG</span><span class="tt-vb">5.4</span></div></div>
       </div>
 
-      <p><b>Key Moments</b> — a vertical timeline of a game's turning points.</p>
+      <p><b>Key Moments:</b> a vertical timeline of a game's turning points.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="timeline"><div class="tl-title">Key Moments</div><div class="tl-item"><span class="tl-when">Q1</span><span class="tl-what">Hauser sparks a 12-0 run</span></div><div class="tl-item"><span class="tl-when">Q4</span><span class="tl-what">White's dagger three</span></div></div>
       </div>
 
-      <p><b>Rating Meter</b> — labeled 0–10 bars scoring a performance.</p>
+      <p><b>Rating Meter:</b> labeled 0-10 bars scoring a performance.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="rating"><div class="rt-title">Tatum's Night</div><div class="rt-row"><span class="rt-lbl">Scoring</span><span class="rt-bar"><span class="rt-fill" style="width:90%"></span></span><span class="rt-val">9/10</span></div><div class="rt-row"><span class="rt-lbl">Defense</span><span class="rt-bar"><span class="rt-fill" style="width:80%"></span></span><span class="rt-val">8/10</span></div></div>
       </div>
 
-      <p><b>Game Calendar</b> — a schedule strip like Celtics Central; add a few games (date, matchup, result/time, and an optional <b>📺 TV channel</b>). Results color themselves: <b>W</b> green, <b>L</b> red, a time shows gold.</p>
+      <p><b>Game Calendar:</b> a schedule strip like Celtics Central. Add a few games (date, matchup, result/time, and an optional <b>📺 TV channel</b>). Results color themselves: <b>W</b> green, <b>L</b> red, a time shows gold.</p>
       <div class="tt-ex"><div class="exlbl">Example</div>
         <div class="cal-grid"><div class="cal-card"><div class="cal-top">APR</div><div class="cal-day">10</div><div class="cal-match"><span class="cal-vs">vs</span> <b>Pelicans</b></div><div class="cal-res ww">W 144-118</div><div class="cal-foot"><span class="cal-tv">📺 NBC</span></div></div><div class="cal-card"><div class="cal-top">APR</div><div class="cal-day">14</div><div class="cal-match"><span class="cal-vs">@</span> <b>Heat</b></div><div class="cal-res up">7:30 PM</div><div class="cal-foot"><span class="cal-tv">📺 ESPN</span></div></div></div>
       </div>
 
       <h3>🏀 "See full game stats" button</h3>
-      <p>Fill in the <b>Game Box-Score Link</b> field with an NBA.com box-score web address, and a green button appears on the post. Leave it blank for none.</p>
-      <p class="tt-note">It should look like: <code>https://www.nba.com/game/lal-vs-bos-0022500123/box-score</code></p>
+      <p>Fill in the <b>Game Box-Score Link</b> field with the game's box score address from ESPN or NBA.com, and a green button appears on the post. Leave it blank for none.</p>
+      <p class="tt-note">"Start a recap" fills it in for you. For another game: ☘️ Toolkit → <b>Game</b> → pick the game → <b>Copy stats link</b>.</p>
 
-      <h3>💬 Reactions &amp; comments <span class="tt-note">(automatic — you add nothing)</span></h3>
+      <h3>💬 Reactions &amp; comments <span class="tt-note">(automatic, you add nothing)</span></h3>
       <p>Every post gets <b>emoji reactions</b> and a <b>comment section</b> on its own. You'll get an <b>email</b> whenever someone comments on a post or subscribes to the newsletter.</p>
 
       <h3>🍀 Publishing &amp; ordering</h3>
       <ul>
-        <li>Posts <b>sort themselves by Date</b>, newest first — no dragging. To reorder, just change a post's <b>Date</b> field.</li>
-        <li><b>📅 Schedule ahead:</b> set the <b>Date</b> to a future day and Publish — the post stays hidden on the site until that date arrives, then shows up on its own (no need to touch it again).</li>
-        <li>Use <b>⭐ Feature this post</b> to pin one post to the homepage's Featured spot.</li>
-        <li>Each post is its own entry — use the <b>search box</b> in the post list to find one fast.</li>
-        <li><b>Edit or delete a post:</b> open it from the list — <b>Delete entry</b> is at the top of the editor. Your change goes live after you hit Publish.</li>
-        <li>Get it looking right in the <b>preview</b>, then hit <b>Publish</b> once. Edit as much as you want afterward — it's free and unlimited.</li>
+        <li>Posts <b>sort themselves by Date</b>, newest first, no dragging. To reorder, just change a post's <b>Date</b> field.</li>
+        <li><b>📅 Schedule ahead:</b> set the <b>Date</b> to a future day and Publish. The post stays hidden on the site until that date arrives, then shows up on its own (no need to touch it again).</li>
+        <li>The <b>newest post</b> gets the big spot on the homepage by itself.</li>
+        <li>Each post is its own entry. Use the <b>search box</b> in the post list to find one fast.</li>
+        <li><b>Edit or delete a post:</b> open it from the list. <b>Delete entry</b> is at the top of the editor (on a phone it's the bin). Your change goes live after you hit Publish.</li>
+        <li>Get it looking right in the <b>preview</b>, then hit <b>Publish</b> once. Edit as much as you want afterward, it's free and unlimited.</li>
       </ul>
     </div>
   </div>
 
-  <!-- ☘️ Toolkit panel — tabbed home for everything that used to be six buttons -->
+  <!-- ☘️ Toolkit panel - tabbed home for everything that used to be six buttons -->
   <div id="tt-toolkit" class="tt-menu">
     <div class="tt-tk-head"><b>☘️ Tatum Time Toolkit</b><button class="tt-menux" onclick="document.getElementById('tt-toolkit').classList.remove('open')" aria-label="Close">✕</button></div>
     <div class="tt-tk-actions">
@@ -763,14 +821,16 @@
       <button type="button" onclick="document.getElementById('tt-help-overlay').classList.add('open');document.getElementById('tt-toolkit').classList.remove('open')">🍀 Formatting Help</button>
     </div>
     <div class="tt-tabs">
-      <button class="tt-tab active" data-pane="tt-pane-recipes" type="button">📋 Recipes</button>
-      <button class="tt-tab" data-pane="tt-pane-roster" type="button">🏀 Roster</button>
+      <button class="tt-tab active" data-pane="tt-pane-game" type="button">🏀 Game</button>
+      <button class="tt-tab" data-pane="tt-pane-recipes" type="button">📋 Recipes</button>
+      <button class="tt-tab" data-pane="tt-pane-roster" type="button">👥 Roster</button>
       <button class="tt-tab" data-pane="tt-pane-emoji" type="button">😀 Emojis</button>
       <button class="tt-tab" data-pane="tt-pane-links" type="button">🔗 Links</button>
       <button class="tt-tab" data-pane="tt-pane-ideas" type="button">💡 Ideas</button>
     </div>
-    <div class="tt-pane active" id="tt-pane-recipes">
-      <div class="tt-warn"><span class="tt-warn-hd">⚠️ Paste in Markdown mode!</span>Flip the <b>Markdown</b> switch (top-right of the Article box) <b>before</b> you paste — otherwise the score &amp; grade cards won't appear. Flip back to <b>Rich Text</b> when you're done.</div>
+    <div class="tt-pane active" id="tt-pane-game"></div>   <!-- filled by tools.js -->
+    <div class="tt-pane" id="tt-pane-recipes">
+      <div class="tt-warn"><span class="tt-warn-hd">⚠️ Paste in Markdown mode!</span>Flip the <b>Markdown</b> switch (top-right of the Article box) <b>before</b> you paste, otherwise the score &amp; grade cards won't appear. Flip back to <b>Rich Text</b> when you're done.</div>
       <div class="tt-sub">Pick a recipe → <b>Copy</b> → paste into the <b>Article</b> → fill in the <b>[blanks]</b>.</div>
       <div id="tt-recipe-list"></div>
     </div>
@@ -779,15 +839,15 @@
       <div id="tt-roster-chips">Loading roster…</div>
     </div>
     <div class="tt-pane" id="tt-pane-emoji">
-      <div class="tt-sub">Click one to copy it — paste into the <b>Banner Emoji</b> field or drop it into your writing.</div>
+      <div class="tt-sub">Click one to copy it, then paste it into the <b>Banner Emoji</b> field or drop it into your writing.</div>
       <div class="tt-emoji-grid" id="tt-emoji-grid"></div>
     </div>
     <div class="tt-pane" id="tt-pane-links">
       <div class="tt-sub">Look up a game or stats (opens in a new tab).</div>
-      <a class="tt-qlink" href="https://www.nba.com/celtics/schedule" target="_blank" rel="noopener">🏀 NBA.com — Celtics schedule<small>Open a finished game → Box Score → copy that web address for the "See full game stats" button.</small></a>
-      <a class="tt-qlink" href="https://www.nba.com/scores" target="_blank" rel="noopener">📊 NBA.com — Scores &amp; box scores<small>Recent results across the league.</small></a>
-      <a class="tt-qlink" href="https://www.espn.com/nba/team/_/name/bos/boston-celtics" target="_blank" rel="noopener">📰 ESPN — Celtics team page<small>News, roster and stats.</small></a>
-      <a class="tt-qlink" href="https://www.basketball-reference.com/teams/BOS/2026.html" target="_blank" rel="noopener">📈 Basketball Reference — Celtics<small>Deep stats, splits and history.</small></a>
+      <a class="tt-qlink" href="https://www.nba.com/celtics/schedule" target="_blank" rel="noopener">🏀 NBA.com - Celtics schedule<small>Open a finished game → Box Score → copy that web address for the "See full game stats" button.</small></a>
+      <a class="tt-qlink" href="https://www.nba.com/scores" target="_blank" rel="noopener">📊 NBA.com - Scores &amp; box scores<small>Recent results across the league.</small></a>
+      <a class="tt-qlink" href="https://www.espn.com/nba/team/_/name/bos/boston-celtics" target="_blank" rel="noopener">📰 ESPN - Celtics team page<small>News, roster and stats.</small></a>
+      <a class="tt-qlink" id="tt-bref" href="https://www.basketball-reference.com/teams/BOS/" target="_blank" rel="noopener">📈 Basketball Reference - Celtics<small>Deep stats, splits and history.</small></a>
     </div>
     <div class="tt-pane" id="tt-pane-ideas">
       <div class="tt-sub">Blank page? Grab a story idea - shuffle until one sparks.</div>
@@ -855,30 +915,30 @@
       ttCopyText(md, btn, restore);   // fallback: plain markdown
     }
 
-    /* Post Recipes — one-click starting structures */
+    /* Post Recipes - one-click starting structures */
     var TT_RECIPES=[
       {icon:"🏀",name:"Game Recap",desc:"Score card → how it happened → standouts → what's next",
-       text:"Boston [beat / fell to] the [OPPONENT] on [date].\n\n<div class=\"post-score\"><div class=\"ps-row ps-win\"><span class=\"ps-team\">Celtics</span><span class=\"ps-score\">000</span></div><div class=\"ps-row\"><span class=\"ps-team\">[Opponent]</span><span class=\"ps-score\">000</span></div></div>\n\n## How It Happened\n[The flow of the game — the run that decided it, the turning point.]\n\n## Standout Performers\n- **[Player]** — ==PTS== ==REB== ==AST==\n- **[Player]** — ==key stat==\n\n## What's Next\n[The next game, or what this result means going forward.]"},
+       text:"Boston [beat / fell to] the [OPPONENT] on [date].\n\n<div class=\"post-score\"><div class=\"ps-row ps-win\"><span class=\"ps-team\">Celtics</span><span class=\"ps-score\">000</span></div><div class=\"ps-row\"><span class=\"ps-team\">[Opponent]</span><span class=\"ps-score\">000</span></div></div>\n\n## How It Happened\n[The flow of the game - the run that decided it, the turning point.]\n\n## Standout Performers\n- **[Player]** - ==PTS== ==REB== ==AST==\n- **[Player]** - ==key stat==\n\n## What's Next\n[The next game, or what this result means going forward.]"},
       {icon:"📰",name:"Trade / News Reaction",desc:"What happened → why it matters → your grade",
-       text:"## What Happened\n[The move in a sentence or two — who's in, who's out, the terms.]\n\n## Why It Matters\n[What it changes for the Celtics — the fit, the need it fills (or ignores).]\n\n## The Verdict\n[Your take — a win, a gamble, or a head-scratcher?]\n\n<div class=\"grade-badge\"><span class=\"gb-grade gb-b\">B+</span><span class=\"gb-body\"><span class=\"gb-label\">Trade Grade</span><span class=\"gb-note\">[your one-line take]</span></span></div>"},
+       text:"## What Happened\n[The move in a sentence or two - who's in, who's out, the terms.]\n\n## Why It Matters\n[What it changes for the Celtics - the fit, the need it fills (or ignores).]\n\n## The Verdict\n[Your take - a win, a gamble, or a head-scratcher?]\n\n<div class=\"grade-badge\"><span class=\"gb-grade gb-b\">B+</span><span class=\"gb-body\"><span class=\"gb-label\">Trade Grade</span><span class=\"gb-note\">[your one-line take]</span></span></div>"},
       {icon:"⭐",name:"Player Spotlight",desc:"Intro → stat card → why he matters",
-       text:"## Meet [Player]\n[Quick intro — his role, background, and why he's worth watching right now.]\n\n<div class=\"stat-line\"><span class=\"sl-name\">[Player]</span><span class=\"sl-stats\">[PPG] · [RPG] · [APG]</span></div>\n\n## The Numbers\n[One line on what the numbers actually say.]\n\n## Why He Matters\n[His impact — what Boston gets when he's rolling.]"},
+       text:"## Meet [Player]\n[Quick intro - his role, background, and why he's worth watching right now.]\n\n<div class=\"stat-line\"><span class=\"sl-name\">[Player]</span><span class=\"sl-stats\">[PPG] · [RPG] · [APG]</span></div>\n\n## The Numbers\n[One line on what the numbers actually say.]\n\n## Why He Matters\n[His impact - what Boston gets when he's rolling.]"},
       {icon:"🔢",name:"Power Rankings",desc:"A ranked list with a takeaway",
-       text:"## The List\n1. **[Team or Player]** — [one-line why]\n2. **[Team or Player]** — [one-line why]\n3. **[Team or Player]** — [one-line why]\n\n## The Takeaway\n[Your overall read.]"},
+       text:"## The List\n1. **[Team or Player]** - [one-line why]\n2. **[Team or Player]** - [one-line why]\n3. **[Team or Player]** - [one-line why]\n\n## The Takeaway\n[Your overall read.]"},
       {icon:"🔥",name:"Hot Take",desc:"Bold opinion → the case → bottom line",
-       text:"## The Take\n[State your bold opinion up front — no hedging.]\n\n## The Case\n[Two or three reasons that back it up, with ==a stat== or two for weight.]\n\n## Bottom Line\n[Land it.]"},
+       text:"## The Take\n[State your bold opinion up front - no hedging.]\n\n## The Case\n[Two or three reasons that back it up, with ==a stat== or two for weight.]\n\n## Bottom Line\n[Land it.]"},
       {icon:"🔮",name:"Game Preview",desc:"Matchup → keys → prediction",
-       text:"## The Matchup\nThe Celtics [record] [host / visit] the [OPPONENT] [record] — [date], [time] on [TV].\n\n## Keys to the Game\n- **[Key 1]** — [why it matters]\n- **[Key 2]** — [why it matters]\n- **Matchup to watch:** [Player] vs [Player]\n\n## Prediction\n[Your call — final score and why.]"},
+       text:"## The Matchup\nThe Celtics [record] [host / visit] the [OPPONENT] [record] - [date], [time] on [TV].\n\n## Keys to the Game\n- **[Key 1]** - [why it matters]\n- **[Key 2]** - [why it matters]\n- **Matchup to watch:** [Player] vs [Player]\n\n## Prediction\n[Your call - final score and why.]"},
       {icon:"📅",name:"Week in Review",desc:"The week's games + what's ahead",
-       text:"## The Week That Was\nBoston went ==[W]–[L]== this week. Here's how it broke down.\n\n## Game by Game\n- **vs [Opponent]** — [W/L], [score] — [one line]\n- **vs [Opponent]** — [W/L], [score] — [one line]\n\n## Standout\n[Player] led the way — [key stats].\n\n## Looking Ahead\n[Next week's slate or storyline.]"},
+       text:"## The Week That Was\nBoston went ==[W]-[L]== this week. Here's how it broke down.\n\n## Game by Game\n- **vs [Opponent]** - [W/L], [score] - [one line]\n- **vs [Opponent]** - [W/L], [score] - [one line]\n\n## Standout\n[Player] led the way - [key stats].\n\n## Looking Ahead\n[Next week's slate or storyline.]"},
       {icon:"🏥",name:"Injury / Roster Update",desc:"The news → what it means → status",
-       text:"## The News\n[Who's in, out, or back — the update in a sentence or two.]\n\n## What It Means\n[How it affects the rotation and the team.]\n\n## Status\n- **[Player]** — [Out / Day-to-day / Questionable / Returning]\n- **[Player]** — [status]"},
+       text:"## The News\n[Who's in, out, or back - the update in a sentence or two.]\n\n## What It Means\n[How it affects the rotation and the team.]\n\n## Status\n- **[Player]** - [Out / Day-to-day / Questionable / Returning]\n- **[Player]** - [status]"},
       {icon:"🎬",name:"Full Game Breakdown",desc:"Score → story → big stat → timeline → grades",
-       text:"Boston [beat / fell to] the [OPPONENT] on [date].\n\n<div class=\"post-score\"><div class=\"ps-row ps-win\"><span class=\"ps-team\">Celtics</span><span class=\"ps-score\">000</span></div><div class=\"ps-row\"><span class=\"ps-team\">[Opponent]</span><span class=\"ps-score\">000</span></div></div>\n\n## How It Went\n[A paragraph on the flow of the game — the run that decided it.]\n\nThe number that told the story:\n\n<div class=\"stat-hero\"><span class=\"sh-num\">00</span><span class=\"sh-cap\">[what the number means]</span></div>\n\n<div class=\"timeline\"><div class=\"tl-title\">Key Moments</div><div class=\"tl-item\"><span class=\"tl-when\">Q1</span><span class=\"tl-what\">[what happened]</span></div><div class=\"tl-item\"><span class=\"tl-when\">Q3</span><span class=\"tl-what\">[what happened]</span></div><div class=\"tl-item\"><span class=\"tl-when\">Q4</span><span class=\"tl-what\">[what happened]</span></div></div>\n\n## Grading The Standout\n[A line on the top performer.]\n\n<div class=\"rating\"><div class=\"rt-title\">[Player]'s Night</div><div class=\"rt-row\"><span class=\"rt-lbl\">Scoring</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:80%\"></span></span><span class=\"rt-val\">8/10</span></div><div class=\"rt-row\"><span class=\"rt-lbl\">Defense</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:70%\"></span></span><span class=\"rt-val\">7/10</span></div><div class=\"rt-row\"><span class=\"rt-lbl\">Playmaking</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:80%\"></span></span><span class=\"rt-val\">8/10</span></div></div>"},
+       text:"Boston [beat / fell to] the [OPPONENT] on [date].\n\n<div class=\"post-score\"><div class=\"ps-row ps-win\"><span class=\"ps-team\">Celtics</span><span class=\"ps-score\">000</span></div><div class=\"ps-row\"><span class=\"ps-team\">[Opponent]</span><span class=\"ps-score\">000</span></div></div>\n\n## How It Went\n[A paragraph on the flow of the game - the run that decided it.]\n\nThe number that told the story:\n\n<div class=\"stat-hero\"><span class=\"sh-num\">00</span><span class=\"sh-cap\">[what the number means]</span></div>\n\n<div class=\"timeline\"><div class=\"tl-title\">Key Moments</div><div class=\"tl-item\"><span class=\"tl-when\">Q1</span><span class=\"tl-what\">[what happened]</span></div><div class=\"tl-item\"><span class=\"tl-when\">Q3</span><span class=\"tl-what\">[what happened]</span></div><div class=\"tl-item\"><span class=\"tl-when\">Q4</span><span class=\"tl-what\">[what happened]</span></div></div>\n\n## Grading The Standout\n[A line on the top performer.]\n\n<div class=\"rating\"><div class=\"rt-title\">[Player]'s Night</div><div class=\"rt-row\"><span class=\"rt-lbl\">Scoring</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:80%\"></span></span><span class=\"rt-val\">8/10</span></div><div class=\"rt-row\"><span class=\"rt-lbl\">Defense</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:70%\"></span></span><span class=\"rt-val\">7/10</span></div><div class=\"rt-row\"><span class=\"rt-lbl\">Playmaking</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:80%\"></span></span><span class=\"rt-val\">8/10</span></div></div>"},
       {icon:"🥊",name:"Matchup Preview",desc:"Tale of the tape → keys → prediction",
-       text:"## The Matchup\nThe Celtics [record] [host / visit] the [OPPONENT] [record] — [date], [time] on [TV].\n\n<div class=\"tale-tape\"><div class=\"tt-head\"><span class=\"tt-a\">Celtics</span><span class=\"tt-vs\">vs</span><span class=\"tt-b\">[Opponent]</span></div><div class=\"tt-row\"><span class=\"tt-va\">[val]</span><span class=\"tt-stat\">PPG</span><span class=\"tt-vb\">[val]</span></div><div class=\"tt-row\"><span class=\"tt-va\">[val]</span><span class=\"tt-stat\">RPG</span><span class=\"tt-vb\">[val]</span></div><div class=\"tt-row\"><span class=\"tt-va\">[val]</span><span class=\"tt-stat\">APG</span><span class=\"tt-vb\">[val]</span></div></div>\n\n## Keys to the Game\n- **[Key 1]** — [why it matters]\n- **[Key 2]** — [why it matters]\n\n## Prediction\n[Your call — final score and why.]"},
+       text:"## The Matchup\nThe Celtics [record] [host / visit] the [OPPONENT] [record] - [date], [time] on [TV].\n\n<div class=\"tale-tape\"><div class=\"tt-head\"><span class=\"tt-a\">Celtics</span><span class=\"tt-vs\">vs</span><span class=\"tt-b\">[Opponent]</span></div><div class=\"tt-row\"><span class=\"tt-va\">[val]</span><span class=\"tt-stat\">PPG</span><span class=\"tt-vb\">[val]</span></div><div class=\"tt-row\"><span class=\"tt-va\">[val]</span><span class=\"tt-stat\">RPG</span><span class=\"tt-vb\">[val]</span></div><div class=\"tt-row\"><span class=\"tt-va\">[val]</span><span class=\"tt-stat\">APG</span><span class=\"tt-vb\">[val]</span></div></div>\n\n## Keys to the Game\n- **[Key 1]** - [why it matters]\n- **[Key 2]** - [why it matters]\n\n## Prediction\n[Your call - final score and why.]"},
       {icon:"📊",name:"Player Performance",desc:"Big stat → stat line → rating grades",
-       text:"## [Player]'s Night\n[What stood out — a quick paragraph.]\n\n<div class=\"stat-hero\"><span class=\"sh-num\">00</span><span class=\"sh-cap\">[his signature number tonight]</span></div>\n\n<div class=\"stat-line\"><span class=\"sl-name\">[Player]</span><span class=\"sl-stats\">[PPG] · [RPG] · [APG]</span></div>\n\n<div class=\"rating\"><div class=\"rt-title\">[Player]'s Grades</div><div class=\"rt-row\"><span class=\"rt-lbl\">Scoring</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:80%\"></span></span><span class=\"rt-val\">8/10</span></div><div class=\"rt-row\"><span class=\"rt-lbl\">Defense</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:70%\"></span></span><span class=\"rt-val\">7/10</span></div></div>\n\n## Bottom Line\n[Your take on the performance.]"}
+       text:"## [Player]'s Night\n[What stood out - a quick paragraph.]\n\n<div class=\"stat-hero\"><span class=\"sh-num\">00</span><span class=\"sh-cap\">[his signature number tonight]</span></div>\n\n<div class=\"stat-line\"><span class=\"sl-name\">[Player]</span><span class=\"sl-stats\">[PPG] · [RPG] · [APG]</span></div>\n\n<div class=\"rating\"><div class=\"rt-title\">[Player]'s Grades</div><div class=\"rt-row\"><span class=\"rt-lbl\">Scoring</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:80%\"></span></span><span class=\"rt-val\">8/10</span></div><div class=\"rt-row\"><span class=\"rt-lbl\">Defense</span><span class=\"rt-bar\"><span class=\"rt-fill\" style=\"width:70%\"></span></span><span class=\"rt-val\">7/10</span></div></div>\n\n## Bottom Line\n[Your take on the performance.]"}
     ];
     (function(){
       var list=document.getElementById('tt-recipe-list'); if(!list) return;
@@ -905,7 +965,7 @@
         .catch(function(){ box.textContent='Roster unavailable right now.'; });
     })();
 
-    /* Emoji quick-pick — click to copy */
+    /* Emoji quick-pick - click to copy */
     (function(){
       var g=document.getElementById('tt-emoji-grid'); if(!g) return;
       var EM=["🏀","🍀","🔥","🏆","🎯","💚","☘️","🐣","🃏","🧹","💥","🗣️","😤","🙌","💯","📈","🔒","⭐","😏","🚨","👀","🐐"];
@@ -984,70 +1044,18 @@
     <div id="tt-score-body"></div>
   </div>
 
-  <script>
-    /* 4) Live scoreboard — fetch the Celtics schedule and show last result + next game. */
-    (function () {
-      var box = document.getElementById("tt-score"), body = document.getElementById("tt-score-body");
-      if (!box || !body) return;
-      function scoreOf(t) { var v = t.score; if (v == null) return ""; return (typeof v === "object") ? (v.displayValue || v.value) : v; }
-      function parseG(ev) {
-        var comp = ev.competitions && ev.competitions[0]; if (!comp) return null;
-        var cs = comp.competitors || [];
-        var bos = cs.filter(function (c) { return c.team && c.team.abbreviation === "BOS"; })[0];
-        var opp = cs.filter(function (c) { return c !== bos; })[0];
-        if (!bos || !opp) return null;
-        return { bos: scoreOf(bos), opp: scoreOf(opp), oppName: (opp.team.shortDisplayName || opp.team.abbreviation || ""), home: bos.homeAway === "home" };
-      }
-      Promise.all([
-        fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bos/schedule").then(function (r) { return r.json(); }),
-        fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bos").then(function (r) { return r.json(); }).catch(function () { return null; })
-      ])
-        .then(function (res) {
-          var data = res[0], team = res[1] && res[1].team;
-          var events = (data.events || []).slice().sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
-          var now = Date.now(), last = null, next = null;
-          events.forEach(function (ev) {
-            var t = new Date(ev.date).getTime(), comp = ev.competitions && ev.competitions[0];
-            var done = comp && comp.status && comp.status.type && comp.status.type.completed;
-            if (done || t < now) last = ev; else if (!next) next = ev;
-          });
-          var html = "", lastBox = "", lastLink = "";
-          if (last) { var g = parseG(last); if (g) { var win = parseInt(g.bos, 10) > parseInt(g.opp, 10);
-            html += '<div class="tts-h">' + (win ? "W" : "L") + " · Last Result</div><div class=\"tts-line\">Celtics " + g.bos + " " + (g.home ? "vs" : "@") + " " + g.oppName + " " + g.opp + "</div>";
-            var aw = win ? " ps-win" : "", bw = (parseInt(g.opp, 10) > parseInt(g.bos, 10)) ? " ps-win" : "";
-            lastBox = '<div class="post-score"><div class="ps-row' + aw + '"><span class="ps-team">Celtics</span><span class="ps-score">' + g.bos + '</span></div><div class="ps-row' + bw + '"><span class="ps-team">' + g.oppName + '</span><span class="ps-score">' + g.opp + '</span></div></div>';
-            // the game's stats page - one click to fill the "Game Box-Score Link" field
-            var L = last.links || [];
-            var pick = function (rel) { var l = L.filter(function (x) { return x.rel && x.rel.indexOf(rel) > -1 && /^https?:/.test(x.href || ""); })[0]; return l && l.href; };
-            lastLink = pick("boxscore") || pick("summary") || "";
-          } }
-          if (next) { var n = parseG(next); if (n) { var d = new Date(next.date);
-            html += '<div class="tts-h">Next Game</div><div class="tts-sub">' + (n.home ? "vs" : "@") + " " + n.oppName + " · " + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</div>"; } }
-          else { html += '<div class="tts-h">Next Game</div><div class="tts-sub">Offseason — schedule coming soon ☘️</div>'; }
-          // season record / seed / streak (same numbers as the site's courtside ticker)
-          try {
-            var overall = ((team && team.record && team.record.items) || []).filter(function (x) { return x.type === "total"; })[0] || {};
-            var S = function (nm) { var s = (overall.stats || []).filter(function (x) { return x.name === nm; })[0]; return s ? s.value : null; };
-            var wv = S("wins"), lv = S("losses"), seed = S("playoffSeed"), st = S("streak");
-            var bits = [];
-            if (wv != null && lv != null) bits.push(Math.round(wv) + "-" + Math.round(lv));
-            if (seed != null) bits.push("#" + Math.round(seed) + " East");
-            if (st) bits.push((st > 0 ? "W" : "L") + Math.abs(Math.round(st)) + " streak");
-            if (bits.length) html += '<div class="tts-h">Season</div><div class="tts-sub">' + bits.join(" · ") + "</div>";
-          } catch (e) {}
-          if (lastBox) html += '<button class="tts-copy" id="tts-copybox" type="button">📋 Copy last game as a Game Score</button>';
-          if (lastLink) html += '<button class="tts-copy" id="tts-copylink" type="button">🔗 Copy last-game stats link</button>';
-          if (html) { body.innerHTML = html; box.style.display = "block";
-            var cb = document.getElementById("tts-copybox");
-            if (cb && typeof ttCopyText === "function") cb.addEventListener("click", function () { ttCopyText(lastBox, cb, "📋 Copy last game as a Game Score"); });
-            var cl = document.getElementById("tts-copylink");
-            if (cl && typeof ttCopyText === "function") cl.addEventListener("click", function () { ttCopyText(lastLink, cl, "🔗 Copy last-game stats link"); });
-          }
-        })
-        .catch(function () { /* stay hidden if ESPN is unreachable */ });
-    })();
-    /* (Auto-date is now handled natively by the date picker's "default to today", so no script needed.) */
+  <!-- asked on Publish when something looks off, see "Checks" in tools.js -->
+  <dialog id="tt-ask">
+    <h3>Before this goes up…</h3>
+    <ul id="tt-ask-list"></ul>
+    <div class="tt-ask-row"><button type="button" id="tt-ask-back" class="tt-copy">Go back and fix</button><button type="button" id="tt-ask-go" class="tt-plain">Publish anyway</button></div>
+  </dialog>
+  <!-- "Saved... it's live!" with share buttons -->
+  <div id="tt-live" role="status"><span id="tt-live-text"></span><span id="tt-live-share"></span><button type="button" id="tt-live-x" aria-label="Close">✕</button></div>
+  <div id="tt-notes" role="status"></div>
 
+  <script src="/admin/tools.js"></script>
+  <script>
     /* Only reveal the floating toolbar + scoreboard once the user is logged in.
        Uses Decap's login/logout events, plus a DOM check that also covers page
        reloads with a saved session and hides again after logout. */

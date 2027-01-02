@@ -194,6 +194,51 @@
     return bits.concat(extra).slice(0, n || 4);
   }
 
+  /* Short fingerprint of everything in a post that shows on the site. The build lists one per
+     post in content/live.json; the editor compares it with what it just saved, to know when
+     the new version is really online. Spacing doesn't count (YAML refolds long headlines). */
+  function rev(p) {
+    const s = ['title', 'emoji', 'category', 'date', 'image', 'imageFocus', 'gameLink', 'pinUntil', 'body'].map(function (k) {
+      const v = String(p[k] == null ? '' : p[k]).replace(/\s+/g, ' ').trim(); return /^(date|pinUntil)$/.test(k) ? v.slice(0, 10) : v;
+    }).join('\n');
+    let a = 5381, b = 52711;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; }
+    return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+
+  /* ---- player names ----
+     Matching is accent-tolerant ("Gonzalez" = "González"), with or without Jr./Sr. */
+  const ACC = { a:'aáàäâã', e:'eéèëê', i:'iíìïî', o:'oóòöôõ', u:'uúùüû', n:'nñ', c:'cç' };
+  function bareName(s) { return String(s || '').replace(/,?\s+(jr\.?|sr\.?|ii|iii|iv)$/i, ''); }
+  function namePat(s) {
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').split('').map(function (ch) {
+      const lo = ch.toLowerCase();
+      if (ACC[lo]) return '[' + (ch === lo ? ACC[lo] : ACC[lo].toUpperCase()) + ']';
+      return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }).join('');
+  }
+  function fullPat(name) { return namePat(bareName(name)) + '(?:,?\\s+(?:Jr|Sr)\\.?|\\s+(?:II|III|IV))?'; }
+
+  /* link the first mention of each player's full name to his page, players = [{name, slug}]
+     (never inside a link, heading, caption, embed or tag). The editor's preview runs this too,
+     so no lookbehind: browsers from before 2023 can't read it. */
+  function linkPlayers(html, players) {
+    if (!players || !players.length) return html;
+    const names = players.map(p => fullPat(p.name));
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + names.slice().sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}\\p{N}])', 'giu');
+    const left = players.map((p, i) => ({ slug: p.slug, re: new RegExp('^' + names[i] + '$', 'iu') }));
+    let skip = 0;
+    return html.split(/(<[^>]*>)/).map(function (part) {
+      const t = part.match(/^<(\/?)(a|h[1-6]|figcaption|script|style|iframe|button|code|pre)\b/i);
+      if (t) { skip += t[1] ? -1 : 1; if (skip < 0) skip = 0; return part; }
+      if (part[0] === '<' || skip) return part;
+      return part.replace(re, function (m, before, name) {
+        const i = left.findIndex(x => x.re.test(name));
+        return i < 0 ? m : before + '<a class="pl-link" href="/player/' + left.splice(i, 1)[0].slug + '/">' + name + '</a>';
+      });
+    }).join('');
+  }
+
   /* plain text of rendered HTML: no tags, entities decoded, ==stat== markers unwrapped */
   const ENT = { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", nbsp:' ', rsquo:"'", lsquo:"'", ldquo:'"', rdquo:'"', hellip:'...', mdash:'-', ndash:'-', middot:'·' };
   function plainText(html) {
@@ -238,5 +283,6 @@
 
   return { esc, slugify, fmtDisplayDate, todayET, isPublished, VARIANT_WIDTHS, imgVariant,
            embedYouTube, captionImages, readMins, excerpt, shiftHeadings, plainText,
-           pill, heroOf, articleHtml, focusXY, focusPos, featuredIndex, seasonLabel, boxScore, statBits };
+           pill, heroOf, articleHtml, focusXY, focusPos, featuredIndex, seasonLabel, boxScore, statBits, rev,
+           bareName, namePat, fullPat, linkPlayers };
 });
