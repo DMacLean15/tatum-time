@@ -147,9 +147,11 @@ ANY OTHER POST
       • Headline       - your title
       • Banner Emoji   - one emoji, like 🏀 or 🍀
       • Hero Photo     - the big photo on top (optional)
+      • Hero Photo Position - shows how that photo is cropped.
+        Drag it up or down until it looks right.
       • Category       - pick one from the little menu
-      • Date           - today is filled in for you. Pick a later
-        day and the post goes up by itself on that day.
+      • Date and Time  - today is filled in, and an empty time
+        means "right away". See "POSTING LATER" below.
       • Game Box-Score Link - OPTIONAL. Paste the game's box
         score address from ESPN or NBA.com and a green "See full
         game stats" button shows up by itself. Leave it blank if
@@ -167,8 +169,19 @@ WHEN YOU'RE DONE
    the site (usually 1 to 2 minutes), with a link to it and
    buttons to share it. 🎉
 
-There is nothing to drag or sort. Your newest post is always on
-top, and it gets the big spot on the homepage by itself.
+There is nothing to sort. Your newest post is always on top, and
+it gets the big spot on the homepage by itself.
+
+POSTING LATER (SCHEDULING)
+1. Pick the day under "Date" and the time under "Time". It's
+   always Boston time.
+2. "Before You Publish" now says when the post goes up. Check it.
+3. Press "Publish", "Publish now" like always. The post is saved,
+   but nobody can see it before that moment. Then it goes up by
+   itself within a couple of minutes, your computer can be off.
+Changed your mind? Open the post and pick another day or time, or
+pick today and clear the time to put it up right away. Then
+publish again.
 
 
 ================================================================
@@ -194,6 +207,10 @@ here are the little tricks and a couple of things to know.
    In the article: the "+" button, then "Photo", "Choose an image"
    and "Upload". What you type under "Caption" shows underneath
    the photo.
+   • The big photo on top gets cropped to a wide banner. Under
+     "Hero Photo Position" you can drag it until it looks right,
+     like a cover photo on Facebook (on a phone: use the slider).
+     "Automatic" puts it back.
    • No need to shrink anything. Big photos are made smaller
      before they go up, and look the same on the site.
    • Videos and HEIC files (some iPhone photos) don't work as

@@ -60,20 +60,32 @@ content/posts.json (built, never edit by hand)
     keeps it, the newer gets -2, -3 (logged as a WARNING) - add `slug:` to fix.
   - html = Markdown rendered once at build; any # (h1) becomes h2.
   - hero = Featured Photo, else the first photo in the post.
-  - Posts dated in the future are NOT in posts.json at all ("scheduled").
+  - Posts that aren't due yet are NOT in posts.json at all (see "Scheduled posts").
   - Skipped files are logged with the reason (no front matter / no title).
     A UTF-8 byte-order mark is stripped automatically.
 
-SCHEDULED POSTS (.github/workflows/publish-scheduled.yml)
-  Because future posts are left out of the build, the site has to rebuild on
-  their day. A GitHub Action runs at 04:10 and 05:10 UTC (= 00:10 Boston time
-  in summer and in winter). If a post is dated today and nothing has been
-  committed yet today (Boston time), it pushes an EMPTY commit
-  "Publish scheduled post(s): <titles>" as github-actions[bot]; Cloudflare
-  sees the push and rebuilds. No secrets. Run it by hand any time from the
-  repo's Actions tab ("Publish scheduled posts" -> Run workflow).
+SCHEDULED POSTS (publish-scheduled.js, run by .github/workflows/publish-scheduled.yml)
+  A post goes up at its `date` + `time` ("19:30"), Boston time. No time = as
+  soon as the day starts. TT.isUp / TT.dueAt in js/shared.js decide, for the
+  build and the editor alike. A new post published without a time gets the
+  current one on saving, so two posts from one day stay in order.
+  The build leaves posts out until then, so a GitHub Action has to start a new
+  build at that moment: it pushes an EMPTY commit "Publish scheduled post: <title>"
+  as github-actions[bot], Cloudflare sees the push and rebuilds.
+  GitHub starts timed jobs hours late (6 to 9 in this repo), so the job doesn't
+  count on that: it runs after every save in content/posts and about once an
+  hour, and WAITS when a post is due within the next 5.5 hours. A run that says
+  "in progress" for hours is doing just that. No secrets. By hand: Actions tab ->
+  "Publish scheduled posts" -> Run workflow; its log says what it's waiting for.
+  Tick "Rebuild the site" there to start a new build even though nothing is due.
   Needs: Actions enabled on the repo, and Settings -> Actions -> General ->
   Workflow permissions allowing write (the file asks for contents: write).
+
+PHOTO POSITION
+  `imageFocus` = "Center" (automatic: near the top, where the faces are) or
+  "50% 23%" = where Dan dragged the photo to. TT.focusXY reads both for the post
+  page, the homepage spot, the cards, the share cards and the preview. The field
+  itself ("tt-position") is in admin/tools.js.
 
 GENERATED PAGES (deployed copies only - post/, category/, player/, og/,
 images/uploads/_v/ and _v/ are deleted and rebuilt every deploy)

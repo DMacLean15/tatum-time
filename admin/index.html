@@ -202,6 +202,21 @@
     .tt-check .tt-bad::before{content:"⚠️"}
     .tt-check .tt-ok::before{content:"✅"}
     .tt-check .tt-info{color:#5f6d6e;font-size:13px}
+    .tt-check .tt-when{background:#e9f8ef;font-weight:600}
+    .tt-check .tt-when::before{content:"📅"}
+    /* "Hero Photo Position": the photo in the shape it has on the page */
+    .tt-pos{background:#fff;border:2px solid #dfdfe3;border-radius:0 5px 5px;padding:14px 16px;font-size:13px;line-height:1.45;color:#5f6d6e}
+    .tt-pos p{margin:10px 0 0}
+    .tt-pos p:only-child{margin:0}
+    .tt-pos-frame{position:relative;aspect-ratio:2.2/1;border-radius:8px;overflow:hidden;background:#0a140f}
+    .tt-pos-frame img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-select:none;user-select:none}
+    .tt-pos-frame.on{cursor:ns-resize}
+    .tt-pos-frame.on.side{cursor:ew-resize}
+    .tt-pos-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+    .tt-pos-row input{flex:1 1 160px;min-width:0;height:28px;margin:0;accent-color:#0a8f3c}
+    .tt-pos-row button{border:1px solid #cfd4d6;background:#fff;border-radius:999px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;color:#313d3e;cursor:pointer}
+    .tt-pos-row button:disabled{opacity:.45;cursor:default}
+    @media (hover:hover) and (pointer:fine){.tt-pos-frame.on::after{content:"↕ Drag to move";position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(8,16,12,.78);color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;pointer-events:none}.tt-pos-frame.side::after{content:"↔ Drag to move"}}
     /* ---- question on Publish ---- */
     #tt-ask{width:min(480px,calc(100vw - 32px));border:1px solid rgba(22,196,91,.35);border-radius:16px;background:#0f1d16;color:#e8efe9;padding:22px 24px;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-shadow:0 30px 80px -20px rgba(0,0,0,.8)}
     #tt-ask::backdrop{background:rgba(2,8,5,.6)}
@@ -660,10 +675,10 @@
         <li><b>Headline:</b> the post's title.</li>
         <li><b>Banner Emoji:</b> one emoji shown on the post's card (🏀 🍀 🔥 🏆 🎯).</li>
         <li><b>Hero Photo:</b> the big photo at the top of the post (details below). Optional.</li>
-        <li><b>Hero Photo Focus:</b> which part of that photo to keep when it crops to a banner. <b>Automatic</b> works for most photos.</li>
+        <li><b>Hero Photo Position:</b> shows how that photo is cropped. <b>Drag it</b> up or down until it looks right (on a phone: use the slider).</li>
         <li><b>Category:</b> Recap, Analysis, News, Playoffs, Draft, Roster or Milestone. It shows as a tag and powers the category filter buttons.</li>
         <li><b>⭐ Keep in the big homepage spot until:</b> usually leave this empty, your newest post gets the big spot by itself. Pick a day only if a post should hold the spot even when newer ones come out.</li>
-        <li><b>Date:</b> today is filled in for a new post. It <b>orders your posts</b>, and a <b>future date schedules the post</b>: it stays hidden on the site until that day.</li>
+        <li><b>Date</b> and <b>Time:</b> today is filled in for a new post. Leave the time empty and the post goes up right away. A later day or time <b>schedules</b> it.</li>
         <li><b>Game Box-Score Link:</b> adds a "See full game stats" button (see below).</li>
         <li><b>Article:</b> the post body, where you write.</li>
       </ul>
@@ -722,13 +737,13 @@
 
       <div class="tt-tips">
         <h3>🗜️ Big photos shrink themselves</h3>
-        <p>Upload photos and screenshots as they are. Big ones are made smaller <b>before they go up</b> (a 16 MB screenshot ends up around 0.4 MB) and look the same on the site. A short note tells you when that happened.</p>
+        <p>Upload photos and screenshots as they are. Big ones are made smaller <b>before they go up</b> (a 16 MB screenshot ends up around 0.3 MB) and look the same on the site. A short note tells you when that happened.</p>
         <p class="tt-note"><b>💡 Good to know:</b> videos and HEIC files (some iPhone photos) don't work as photos on a website. The editor stops them and tells you what to do instead.</p>
       </div>
 
       <h3>🖼️ Hero Photo</h3>
       <p>Set a <b>Hero Photo</b> (field near the top) and it shows big at the top of the post and on the post cards. Leave it blank and the <b>first photo in your article</b> is used automatically, so old posts already look great.</p>
-      <p>The top photo crops to a wide banner. If it cuts off the important part, use <b>Hero Photo Focus</b> to pick which part to keep in view, and check the preview. <b>Automatic</b> keeps faces in view on most photos.</p>
+      <p>The top photo crops to a wide banner. If it cuts off the important part, go to <b>Hero Photo Position</b> and <b>drag the photo</b> until it looks right, like a cover photo on Facebook (on a phone: use the slider). <b>Automatic</b> keeps faces in view on most photos.</p>
       <div class="tt-ex"><div class="exlbl">Example: wide banner at the top of the post</div>
         <div class="ex-hero">🖼️ your featured photo, cropped to a wide banner</div>
       </div>
@@ -803,8 +818,8 @@
 
       <h3>🍀 Publishing &amp; ordering</h3>
       <ul>
-        <li>Posts <b>sort themselves by Date</b>, newest first, no dragging. To reorder, just change a post's <b>Date</b> field.</li>
-        <li><b>📅 Schedule ahead:</b> set the <b>Date</b> to a future day and Publish. The post stays hidden on the site until that date arrives, then shows up on its own (no need to touch it again).</li>
+        <li>Posts <b>sort themselves by Date and Time</b>, newest first, no dragging. To reorder, just change those two fields.</li>
+        <li><b>📅 Schedule ahead:</b> pick the <b>Date</b> and the <b>Time</b> (Boston time) and press Publish. Nobody sees the post before that moment, then it goes up by itself within a couple of minutes. Changed your mind? Open the post, pick another time and publish again.</li>
         <li>The <b>newest post</b> gets the big spot on the homepage by itself.</li>
         <li>Each post is its own entry. Use the <b>search box</b> in the post list to find one fast.</li>
         <li><b>Edit or delete a post:</b> open it from the list. <b>Delete entry</b> is at the top of the editor (on a phone it's the bin). Your change goes live after you hit Publish.</li>

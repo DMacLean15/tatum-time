@@ -1,6 +1,6 @@
 /* Tatum Time editor tools. Loaded by admin/index.html after the CMS (Decap) itself.
      1. Games      live Celtics data from ESPN: scoreboard card, Game tab, "Start a recap"
-     2. Preview    the article exactly as the site shows it
+     2. Preview    the article exactly as the site shows it, and the field that moves the big photo
      3. Checks     score, names and blanks - under the article and again on Publish
      4. It's live  says when the published version is really on the site, with share buttons
      5. Photos     makes uploads small (WebP) in the browser, fixes file names, stops unusable files
@@ -181,8 +181,8 @@
   /* ================= 2. PREVIEW ================= */
   CMS.registerPreviewStyle('/css/fonts.css');
   CMS.registerPreviewStyle('/css/article.css');
-  CMS.registerPreviewStyle('main{padding-top:24px}', { raw: true });
-  var roster = [], preview = null;   // players with a page on the site: the first mention of each one is a link there
+  CMS.registerPreviewStyle('body{min-height:100vh}main{padding-top:24px}', { raw: true });
+  var roster = [], preview = null, heroImg = null;   // players with a page on the site: the first mention of each one is a link there
   getJson('/content/players.json').then(function (list) { roster = list; if (preview) preview.forceUpdate(); }).catch(function () {});
   // links open in a new tab, or the preview itself would wander off to that page
   function openLink(e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) { e.preventDefault(); window.open(a.href, '_blank', 'noopener'); } }
@@ -200,8 +200,67 @@
         h('span', { className: 'cat' }, d.category || 'Recap'),
         h('h1', {}, (d.emoji || '🏀') + ' ' + (d.title || 'Your headline')),
         h('div', { className: 'meta' }, h('b', {}, 'Dan MacLean'), ' · ' + TT.fmtDisplayDate(d.date || TT.todayET()) + ' · ' + TT.readMins(html) + ' min read'),
-        hero ? h('img', { className: 'hero-img', src: src(hero.replace(/&amp;/g, '&')), alt: '', style: { objectPosition: TT.focusPos(d.imageFocus) } }) : null,
+        hero ? h('img', { className: 'hero-img', ref: function (n) { heroImg = n; }, src: src(hero.replace(/&amp;/g, '&')), alt: '', style: { objectPosition: TT.focusPos(d.imageFocus) } }) : null,
         h('div', { className: 'article', dangerouslySetInnerHTML: { __html: body } })));
+    }
+  }));
+
+  /* The CMS redraws a field only when that field's own value changes. The two fields below depend
+     on the whole post, so they look twice a second whether anything in it is different. */
+  var Follows = {
+    componentDidMount: function () { var me = this, seen = this.props.getEntry(); this.look = setInterval(function () { var e = me.props.getEntry(); if (e !== seen) { seen = e; me.forceUpdate(); } }, 500); },
+    componentWillUnmount: function () { clearInterval(this.look); },
+    shouldComponentUpdate: function () { return true; },
+    isValid: function () { return true; }
+  };
+
+  /* ---- Hero Photo Position: the photo in the shape it has on the page, moved like a cover photo.
+     A mouse drags the photo itself, fingers use the slider (dragging has to scroll the page there). ---- */
+  var SHAPE = 2.2;   // width / height of .hero-img in css/article.css
+  var MOUSE = window.matchMedia('(any-pointer: fine)').matches;
+  if (h && createClass) CMS.registerWidget('tt-position', createClass({
+    mixins: [Follows],
+    getInitialState: function () { return { ratio: 0, at: null, broken: '' }; },   // ratio = the photo's own shape, at = 0 to 1 while it's being moved
+    componentWillUnmount: function () { clearTimeout(this.later); },
+    photo: function () {
+      var e = this.props.getEntry(), d, a;
+      if (e !== this.entry) { this.entry = e; d = fieldsOf(e); this.hero = TT.heroOf(d.image, render(d)).replace(/&amp;/g, '&'); }
+      a = this.hero && this.props.getAsset(this.hero);
+      return a && a.path !== 'empty.svg' ? String(a) : this.hero;
+    },
+    value: function () { return this.props.getEntry().getIn(['data', this.props.field.get('name')]) || ''; },   // not props.value: the CMS holds that back while photos are loading
+    axis: function () { return this.state.ratio > SHAPE ? 0 : 1; },   // 0 = moves sideways (very wide photos), 1 = up and down
+    css: function () {
+      if (this.state.at == null) return TT.focusPos(this.value());
+      var n = Math.round(this.state.at * 100) + '%'; return this.axis() ? '50% ' + n : n + ' 50%';
+    },
+    move: function (to, then) { var me = this; this.setState({ at: Math.max(0, Math.min(1, to)) }, function () { if (heroImg) heroImg.style.objectPosition = me.css(); if (then) then(); }); },
+    done: function () { clearTimeout(this.later); if (this.state.at == null) return; var v = this.css(); if (v !== this.value()) this.props.onChange(v); this.setState({ at: null }); },
+    drag: function (e) {
+      if (e.pointerType === 'touch' || e.button) return;
+      var me = this, box = e.currentTarget, x = e.clientX, y = e.clientY, axis = this.axis(), r = box.getBoundingClientRect(), from = TT.focusXY(this.value())[axis];
+      var spare = axis ? r.width / this.state.ratio - r.height : r.height * this.state.ratio - r.width;   // how much of the photo is out of view, in pixels
+      if (spare < 2) return;
+      e.preventDefault(); box.setPointerCapture(e.pointerId);
+      var to = function (m) { return from - (axis ? m.clientY - y : m.clientX - x) / spare; }, stop = function () { box.onpointermove = box.onpointerup = box.onpointercancel = null; };
+      box.onpointermove = function (m) { me.move(to(m)); };
+      box.onpointercancel = function () { stop(); me.done(); };
+      box.onpointerup = function (m) { stop(); if (to(m) === from) me.done(); else me.move(to(m), me.done); };   // Safari may hand over the last bit of the way only here
+    },
+    slide: function (e) { var me = this; this.move(e.target.value / 100); clearTimeout(this.later); this.later = setTimeout(function () { me.done(); }, 250); },
+    render: function () {
+      var me = this, src = this.photo(), axis = this.axis(), ratio = this.state.ratio, auto = this.state.at == null && !/^(top|middle|bottom|left|right|\d)/i.test(this.value());
+      var fixed = ratio && Math.abs(ratio / SHAPE - 1) < .02, now = this.state.at == null ? TT.focusXY(this.value())[axis] : this.state.at;
+      if (!src || src === this.state.broken) return h('div', { className: 'tt-pos', id: this.props.forID }, h('p', {}, src ? 'The photo can\'t be loaded right now.' : 'No photo yet. Add one above, or put one in the article.'));
+      return h('div', { className: 'tt-pos' },
+        h('div', { className: 'tt-pos-frame' + (ratio && !fixed ? ' on' : '') + (axis ? '' : ' side'), onPointerDown: this.drag },
+          h('img', { key: src, src: src, alt: '', draggable: false, style: { objectPosition: this.css() }, onLoad: function (e) { me.setState({ ratio: e.target.naturalWidth / e.target.naturalHeight || 0 }); }, onError: function () { me.setState({ broken: src }); } })),
+        ratio && !fixed ? h('div', { className: 'tt-pos-row' },
+          h('span', {}, axis ? 'Top' : 'Left'),
+          h('input', { type: 'range', id: this.props.forID, min: 0, max: 100, value: Math.round(now * 100), onChange: this.slide, 'aria-label': 'Which part of the photo to show' }),
+          h('span', {}, axis ? 'Bottom' : 'Right'),
+          h('button', { type: 'button', disabled: auto, onClick: function () { me.props.onChange('Center'); me.setState({ at: null }); } }, 'Automatic')) : null,
+        h('p', {}, fixed ? 'This photo fits the banner exactly, so there is nothing to move.' : auto ? 'Automatic keeps faces in view on most photos. Not right? ' + (MOUSE ? 'Drag the photo, or use the slider.' : 'Move it with the slider.') : 'Moved by you. The post cards and the link previews follow.'));
     }
   }));
 
@@ -283,21 +342,21 @@
     return { bad: bad, game: g, box: box };
   }
 
-  /* the "Before You Publish" field under the article: sees every change, saves nothing */
-  var now = null, panel = null;
+  /* the "Before You Publish" field under the article: saves nothing */
+  var panel = null;
+  function draft() { return panel && fieldsOf(panel.props.getEntry()); }   // the open post as it is this second
   function refreshCheck() { if (panel) try { panel.forceUpdate(); } catch (e) {} }
   if (h && createClass) CMS.registerWidget('tt-check', createClass({
-    componentDidMount: function () { panel = this; now = fieldsOf(this.props.entry); loadGames().catch(function () {}); },   // when posts change places, the old form's goodbye comes after the new one's first render
-    componentWillUnmount: function () { if (panel === this) { panel = null; now = null; } },
-    shouldComponentUpdate: function () { return true; },
-    isValid: function () { return true; },
+    mixins: [Follows],
+    componentDidMount: function () { panel = this; loadGames().catch(function () {}); },   // when posts change places, the old form's goodbye comes after the new one's first render
+    componentWillUnmount: function () { if (panel === this) panel = null; },
     render: function () {
-      var d = now = fieldsOf(this.props.entry), rows = [], r;
+      var d = fieldsOf(this.props.getEntry()), rows = [], r;
       try { r = check(d); } catch (e) { console.error(e); return h('div', { className: 'tt-check', id: this.props.forID }, 'The check isn\'t working right now. Publish as usual.'); }
       r.bad.forEach(function (b) { rows.push(h('li', { key: b.k, className: 'tt-bad' }, b.t)); });
       if (!r.bad.length) rows.push(h('li', { key: 'ok', className: 'tt-ok' }, r.box ? 'Score, names and blanks look right.' : 'Names and blanks look right.'));
       rows.push(h('li', { key: 'how', className: 'tt-info' }, r.game ? 'Checked against Celtics ' + r.game.bos + ', ' + r.game.name + ' ' + r.game.opp + ' (' + shortDay(r.game) + ').' : 'Not tied to a recent game, so scores aren\'t checked.'));
-      if (d.date && !TT.isPublished(d.date)) rows.push(h('li', { key: 'when', className: 'tt-info' }, 'Dated ' + TT.fmtDisplayDate(d.date) + ': it stays hidden until that day, then goes up by itself.'));
+      if (!TT.isUp(d)) rows.push(h('li', { key: 'when', className: 'tt-when' }, 'Scheduled: after you press Publish, this post goes up by itself on ' + TT.fmtDue(d) + ' (Boston time). Nobody sees it before.'));
       return h('ul', { className: 'tt-check', id: this.props.forID }, rows);
     }
   }));
@@ -306,10 +365,10 @@
      and is not asked twice about the same things in the same post. */
   var accepted = '';
   function guard(e) {
-    var item = e.target.closest && e.target.closest('[role="menuitem"]'), label = item && item.textContent.trim(), bad, same;
-    if (!now || !/^Publish (now|and)/i.test(label || '') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
-    try { bad = check(now).bad; } catch (x) { return; }
-    same = now.title + bad.map(function (b) { return '|' + b.k; }).join('');
+    var item = e.target.closest && e.target.closest('[role="menuitem"]'), label = item && item.textContent.trim(), post, bad, same;
+    if (!panel || !/^Publish (now|and)/i.test(label || '') || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    try { post = draft(); bad = check(post).bad; } catch (x) { return; }
+    same = post.title + bad.map(function (b) { return '|' + b.k; }).join('');
     if (!bad.length || same === accepted) return;
     e.preventDefault(); e.stopImmediatePropagation();
     var d = $('tt-ask'); $('tt-ask-list').innerHTML = bad.map(function (b) { return '<li>' + esc(b.t) + '</li>'; }).join('');
@@ -335,12 +394,15 @@
      fingerprint of what was just saved shows up there, the new version is really online. */
   var KEY = 'tt_live', wait = null, saved = 0, touched = 0;
   CMS.registerEventListener({ name: 'preSave', handler: function (e) {
-    var d = e.entry.get('data'), b = d.get('body'), x = expandCodes(b);
-    if (b && x !== b) return d.set('body', x);
+    var d = e.entry.get('data'), b = d.get('body'), x = expandCodes(b), now = TT.nowET(), today = now.slice(0, 10), day = String(d.get('date') || '').slice(0, 10);
+    if (b && x !== b) d = d.set('body', x);
+    // no time picked = it goes up right now: note when, so posts from one day stay in order (started before midnight, published after it = the last one of its day)
+    if (e.entry.get('newRecord') && !d.get('time') && day && day <= today) d = d.set('time', day === today ? now.slice(11) : '23:59');
+    return d;
   } });
   CMS.registerEventListener({ name: 'postSave', handler: function (e) {
     var d = e.entry.get('data').toJS();
-    var job = { rev: TT.rev(d), title: String(d.title || '').trim(), date: String(d.date || '').slice(0, 10), at: Date.now(), isNew: !!e.entry.get('newRecord') };
+    var job = { rev: TT.rev(d), title: String(d.title || '').trim(), date: String(d.date || '').slice(0, 10), time: d.time || '', at: Date.now(), isNew: !!e.entry.get('newRecord') };
     saved = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(job)); } catch (x) {}
     follow(job);
@@ -356,7 +418,7 @@
   function closeBar() { clearTimeout(wait); bar('', ''); try { localStorage.removeItem(KEY); } catch (e) {} }
   function follow(job) {
     clearTimeout(wait);
-    if (!TT.isPublished(job.date)) { bar('<b>📅 Saved.</b> It goes up by itself on ' + esc(TT.fmtDisplayDate(job.date)) + ', shortly after midnight.', 'on'); try { localStorage.removeItem(KEY); } catch (e) {} return; }
+    if (!TT.isUp(job)) { bar('<b>📅 Scheduled.</b> It goes up by itself on ' + esc(TT.fmtDue(job)) + ' (Boston time). To change that, open the post again.', 'on'); try { localStorage.removeItem(KEY); } catch (e) {} return; }
     bar('<b>🍀 Saved.</b> Putting it on the site, usually 1 to 2 minutes…', 'on busy');
     (function look() {
       fetch('/content/live.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (j) {
@@ -470,5 +532,5 @@
   var tab = document.querySelector('.tt-tab[data-pane="tt-pane-game"]'); if (tab) tab.addEventListener('click', drawGameTab);
   var launcher = $('tt-toolkit-btn'); if (launcher) launcher.addEventListener('click', function () { if (tab && tab.classList.contains('active')) drawGameTab(); });
   route();
-  window.ttTools = { check: check, games: G, loadGames: loadGames, loadBox: loadBox, recapBody: recapBody, recapTitle: recapTitle, expandCodes: expandCodes, lineText: lineText, current: function () { return now; } };   // for tests
+  window.ttTools = { check: check, games: G, loadGames: loadGames, loadBox: loadBox, recapBody: recapBody, recapTitle: recapTitle, expandCodes: expandCodes, lineText: lineText, current: draft };   // for tests
 })();

@@ -30,20 +30,41 @@
     return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
   }
 
-  /* today's date in Boston, 'YYYY-MM-DD' (the build server runs on UTC) */
-  function todayET(now) {
+  /* the clock in Boston, 'YYYY-MM-DD HH:MM' (the build server runs on UTC), and today's date there */
+  function nowET(now) {
     const parts = {};
-    new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit' })
+    new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' })
       .formatToParts(now || new Date()).forEach(function (x) { parts[x.type] = x.value; });
-    return parts.year + '-' + parts.month + '-' + parts.day;
+    return parts.year + '-' + parts.month + '-' + parts.day + ' ' + parts.hour + ':' + parts.minute;
   }
+  function todayET(now) { return nowET(now).slice(0, 10); }
 
-  /* scheduled posts: a post dated after today (Boston time) is not live yet.
-     No date / a legacy date string = always live. */
+  /* a post dated after today (Boston time) is not on the site yet.
+     No date / a legacy date string = always on it. */
   function isPublished(dateStr, now) {
     const pd = String(dateStr || '').slice(0,10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(pd)) return true;
     return pd <= todayET(now);
+  }
+
+  /* Scheduled posts. `date` and `time` ("19:30") are Boston time. No time = as soon as the day
+     starts. dueAt: the moment a post goes up, in ms (0 = no usable date, always up). */
+  function timeOf(p) {
+    const t = String((p && p.time) || '').match(/^(\d{1,2}):(\d{2})/);
+    return t && +t[1] < 24 && +t[2] < 60 ? ('0' + t[1]).slice(-2) + ':' + t[2] : '';
+  }
+  function dueAt(p) {
+    const d = String((p && p.date) || '').slice(0, 10), t = timeOf(p) || '00:00', utc = Date.parse(d + 'T' + t + ':00Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || isNaN(utc)) return 0;
+    const summer = utc + 4 * 36e5;   // Boston is 4 hours behind UTC in summer, 5 in winter
+    return nowET(new Date(summer)) === d + ' ' + t ? summer : summer + 36e5;
+  }
+  function isUp(p, now) { return dueAt(p) <= (now ? +now : Date.now()); }
+  /* 'Tue, Jan 5 at 7:30 PM' or 'Tue, Jan 5, as soon as the day starts' (the year only when it's another one) */
+  function fmtDue(p) {
+    const at = new Date(dueAt(p)), o = { timeZone:'America/New_York', weekday:'short', month:'short', day:'numeric' };
+    if (nowET(at).slice(0, 4) !== todayET().slice(0, 4)) o.year = 'numeric';
+    return at.toLocaleDateString('en-US', o) + (timeOf(p) ? ' at ' + at.toLocaleTimeString('en-US', { timeZone:'America/New_York', hour:'numeric', minute:'2-digit' }).replace(/\s/g, ' ') : ', as soon as the day starts');
   }
 
   /* WebP copies made at deploy by build-images.js:
@@ -124,12 +145,14 @@
     return body;
   }
 
-  /* Which part of a photo stays in view when it's cropped to a banner, as [x, y]
-     from 0 to 1. "Center" is what the editor saves when nobody picks anything, so
-     it means automatic: near the top, where the faces are. "Middle" is the real
-     middle. auto = how far down "automatic" looks, for frames that need another value. */
+  /* Which part of a photo stays in view when it's cropped to a banner, as [x, y] from 0 to 1.
+     "50% 23%" = where the photo was dragged to in the editor. "Center" is what the editor saves
+     when nobody moves anything, so it means automatic: near the top, where the faces are. The
+     other words come from the old list of choices ("Middle" is the real middle).
+     auto = how far down "automatic" looks, for frames that need another value. */
   function focusXY(v, auto) {
-    const y = auto == null ? .15 : auto;
+    const y = auto == null ? .15 : auto, at = String(v || '').match(/^(\d{1,3})% (\d{1,3})%$/);
+    if (at) return [Math.min(1, at[1] / 100), Math.min(1, at[2] / 100)];
     switch (String(v || '').toLowerCase()) {
       case 'top': return [.5, 0];
       case 'middle': return [.5, .5];
@@ -211,7 +234,7 @@
      post in content/live.json; the editor compares it with what it just saved, to know when
      the new version is really online. Spacing doesn't count (YAML refolds long headlines). */
   function rev(p) {
-    const s = ['title', 'emoji', 'category', 'date', 'image', 'imageFocus', 'gameLink', 'pinUntil', 'body'].map(function (k) {
+    const s = ['title', 'emoji', 'category', 'date', 'time', 'image', 'imageFocus', 'gameLink', 'pinUntil', 'body'].map(function (k) {
       const v = String(p[k] == null ? '' : p[k]).replace(/\s+/g, ' ').trim(); return /^(date|pinUntil)$/.test(k) ? v.slice(0, 10) : v;
     }).join('\n');
     let a = 5381, b = 52711;
@@ -294,7 +317,7 @@
     return String(html || '').replace(/<(\/?)h1(?=[\s>\/])/gi, '<$1h2');
   }
 
-  return { esc, slugify, fmtDisplayDate, todayET, isPublished, VARIANT_WIDTHS, imgVariant,
+  return { esc, slugify, fmtDisplayDate, nowET, todayET, isPublished, timeOf, dueAt, isUp, fmtDue, VARIANT_WIDTHS, imgVariant,
            embedYouTube, captionImages, readMins, excerpt, shiftHeadings, plainText,
            pill, heroOf, articleHtml, focusXY, focusPos, featuredIndex, seasonLabel, boxScore, statBits, standingOf, rev,
            bareName, namePat, fullPat, linkPlayers };

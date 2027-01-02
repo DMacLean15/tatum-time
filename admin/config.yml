@@ -51,21 +51,14 @@ collections:
         widget: "image"
         required: false
         choose_url: false
-        hint: "Big photo shown at the top of the post and on the post cards. Leave blank and the first photo in your article is used automatically. Use Hero Photo Focus below to control how it crops."
+        hint: "Big photo shown at the top of the post and on the post cards. Leave blank and the first photo in your article is used automatically."
 
-      - name: "imageFocus"
-        label: "Hero Photo Focus"
-        widget: "select"
+      - name: "imageFocus"          # "Center" = automatic (what every older post has), else "50% 23%" = where the photo was dragged to
+        label: "Hero Photo Position"
+        widget: "tt-position"       # admin/tools.js
         default: "Center"
-        options:                    # "Center" is what every post already has, so it means automatic
-          - { label: "Automatic (keeps faces in view)", value: "Center" }
-          - { label: "Top", value: "Top" }
-          - { label: "Middle", value: "Middle" }
-          - { label: "Bottom", value: "Bottom" }
-          - { label: "Left side", value: "Left" }
-          - { label: "Right side", value: "Right" }
         required: false
-        hint: "The big photo crops to a wide banner. Automatic works for most photos. If it still cuts off the important part, pick what to keep in view and check the preview."
+        hint: "This is how the big photo is cropped at the top of the post."
 
       - name: "category"
         label: "Category"
@@ -81,7 +74,18 @@ collections:
         time_format: false
         picker_utc: false
         default: "{{now}}"          # fills in today
-        hint: "New posts fill in today automatically. Pick an earlier date to backdate, or a FUTURE date to schedule: the post stays hidden on the site until that day, then appears on its own."
+        hint: "Today is filled in for a new post. Pick an earlier day to backdate it, or a later day to schedule it."
+
+      - name: "time"
+        label: "Time"
+        widget: "datetime"
+        format: "HH:mm"
+        date_format: false
+        time_format: "h:mm A"
+        picker_utc: false
+        default: ""
+        required: false
+        hint: "Leave this empty to put the post up right away. To schedule it, pick the day above and the time here (Boston time), then press Publish: nobody sees it before, and it goes up by itself."
 
       - name: "pinUntil"
         label: "⭐ Keep In The Big Homepage Spot Until"

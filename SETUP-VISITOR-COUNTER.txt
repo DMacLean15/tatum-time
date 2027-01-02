@@ -5,9 +5,9 @@
 Tatum Time now counts who stops by:
 
   - FOOTER COUNTER - bottom of the homepage shows
-      "12,345 visits - 1,234 fans - 56 today"
+      "12,345 visits from 1,234 people - 56 today"
   - STATS PAGE - https://tatumtime.net/stats/  (not linked anywhere,
-    hidden from Google). Shows visits, fans, today, regulars (fans
+    hidden from Google). Shows visits, people, today, regulars (people
     who came back), visits per day for the last 30 days, the most-read
     posts, which sites sent people (Google, Facebook, Threads...), and
     phone vs desktop.
@@ -111,8 +111,9 @@ HOW IT COUNTS
   - Visit = one browsing session. Refreshing or clicking around
     doesn't add more visits; closing the browser and coming back
     later does.
-  - Fan = one browser. The same person on phone + laptop = 2 fans.
-    Clearing browser data or private/incognito mode = a new fan.
+  - People = different browsers, nobody signs up for anything. The same
+    person on phone + laptop counts as 2. Clearing browser data or
+    private/incognito mode = a new one. (The SQL calls them "fans".)
   - Today = since midnight Eastern.
   - Search-engine bots and link-preview bots are skipped.
   - Counting starts the moment the SQL is run (no history before that).
@@ -345,8 +346,8 @@ banner goes away. New details (country, time on page...) fill in
 from new visits on; older visits show as "Unknown" there.
 
 WHAT'S NEW ON THE STATS PAGE
-  - Visits = browsing sessions, Fans = different browsers (same as before).
-  - New fans = first-ever visit in the period. Returning = fans who
+  - Visits = browsing sessions, People = different browsers (same as before).
+  - New people = first-ever visit in the period. Returning = people who
     have come back at least once.
   - Time on page counts only while the page is actually on screen
     (capped at 1 hour), scroll = how far down the page they got.

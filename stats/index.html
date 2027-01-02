@@ -257,7 +257,7 @@ h1{font-family:'Anton',sans-serif;font-weight:400;color:#fff;font-size:2.2rem;le
 
   <p class="note">Every visitor is anonymous - the site only keeps a random id per browser,
     never names, emails or IP addresses. Location comes from Cloudflare's country/city lookup.
-    A "visit" is one browsing session; refreshing doesn't count twice. "Fans" are different
+    A "visit" is one browsing session; refreshing doesn't count twice. "People" are different
     browsers. Time on page only counts while the page is on screen. This browser is now
     excluded from the count, so your own checking-in doesn't pad the numbers.</p>
 </main>
@@ -533,7 +533,7 @@ h1{font-family:'Anton',sans-serif;font-weight:400;color:#fff;font-size:2.2rem;le
     $('banner').hidden=true; $('seg').classList.remove('off'); $('grid').classList.remove('hide');
     var t=s.totals||{}, p=s.prev, a=s.all_time||{}, td=s.today||{}, ser=s.series||[];
     var since=s.since?new Date(s.since).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):null;
-    $('sub').textContent=since?('All time: '+fmt(a.visits)+' visits from '+fmt(a.fans)+' fans since '+since+
+    $('sub').textContent=since?('All time: '+fmt(a.visits)+' visits from '+fmt(a.fans)+' people since '+since+
       (s.peak?'. Best day: '+dShort(s.peak.day)+' ('+fmt(s.peak.visits)+' visits).':'.')):'No visits recorded yet - check back after a few people stop by.';
     $('active').textContent=fmt(s.active); $('live').classList.toggle('zero',!s.active);
 
@@ -541,9 +541,9 @@ h1{font-family:'Anton',sans-serif;font-weight:400;color:#fff;font-size:2.2rem;le
     var col=function(k){ return ser.map(function(x){ return +x[k]||0; }); };
     $('kpis').innerHTML=
       tile('Visits',fmt(t.visits),delta(t.visits,pv('visits'),true,pn),spark(col('visits')),'Browsing sessions, '+rangeName(s.days))+
-      tile('Fans',fmt(t.fans),delta(t.fans,pv('fans'),true,pn),spark(col('fans')),'Different browsers')+
+      tile('People',fmt(t.fans),delta(t.fans,pv('fans'),true,pn),spark(col('fans')),'Different browsers')+
       tile('Page views',fmt(t.views),delta(t.views,pv('views'),true,pn),spark(col('views')))+
-      tile('New fans',fmt(t.new_fans),delta(t.new_fans,pv('new_fans'),true,pn),spark(col('new_fans')),'First-ever visit in this period')+
+      tile('New people',fmt(t.new_fans),delta(t.new_fans,pv('new_fans'),true,pn),spark(col('new_fans')),'First-ever visit in this period')+
       tile('Today',fmt(td.visits),delta(td.visits,td.yesterday_so_far,true,'vs yesterday'),'','Visits since midnight ET, compared with yesterday at this time. Yesterday all day: '+fmt(td.yesterday))+
       tile('Pages per visit',t.pages_per_visit!=null?(+t.pages_per_visit).toFixed(1):'-',delta(t.pages_per_visit,pv('pages_per_visit'),true,pn))+
       tile('Avg time on page',secs(t.avg_seconds),delta(t.avg_seconds,pv('avg_seconds'),true,pn),'','Only counts while the page is on screen')+
@@ -562,7 +562,7 @@ h1{font-family:'Anton',sans-serif;font-weight:400;color:#fff;font-size:2.2rem;le
     var pg=s.pages||[];
     if(!pg.length) $('tPages').innerHTML='<p class="empty">Nothing yet.</p>';
     else{
-      var o='<table class="tbl"><thead><tr><th>Page</th><th class="c-v">Views</th><th class="cf c-f">Fans</th><th class="c-t">Avg time</th><th class="c-s">Scroll</th></tr></thead><tbody>';
+      var o='<table class="tbl"><thead><tr><th>Page</th><th class="c-v">Views</th><th class="cf c-f">People</th><th class="c-t">Avg time</th><th class="c-s">Scroll</th></tr></thead><tbody>';
       pg.slice(0,15).forEach(function(r,i){
         var sl=postSlug(r.path), em=sl&&titles[sl]?titles[sl].e+' ':'';
         o+='<tr><td><div class="tt"><span class="rk">'+(i+1)+'</span><a href="'+esc(pathLink(r.path))+'" target="_blank" rel="noopener" title="'+esc(r.path)+'">'+esc(em+prettyPath(r.path))+'</a></div></td>'+
@@ -593,7 +593,7 @@ h1{font-family:'Anton',sans-serif;font-weight:400;color:#fff;font-size:2.2rem;le
       var tech=[r.browser,r.os].filter(Boolean).join(' on ');
       return '<li><span class="when" title="'+esc(new Date(r.at).toLocaleString('en-US'))+'">'+esc(ago(r.at))+'</span>'+
         '<div class="who"><div class="wh">'+flag(r.country)+' '+esc(where)+'</div><div class="pg">'+esc(prettyPath(r.path))+'</div></div>'+
-        '<div class="tags">'+(r.new_fan?'<span class="tag new">New fan</span>':'')+'<span class="tag">'+(DEV[r.device]||'')+' '+esc(tech||cap(r.device))+'</span>'+
+        '<div class="tags">'+(r.new_fan?'<span class="tag new">First visit</span>':'')+'<span class="tag">'+(DEV[r.device]||'')+' '+esc(tech||cap(r.device))+'</span>'+
         '<span class="tag">'+esc(srcName(r.source))+'</span></div></li>';
     }).join('')||'<li class="empty">No visits yet.</li>';
 
@@ -627,7 +627,7 @@ h1{font-family:'Anton',sans-serif;font-weight:400;color:#fff;font-size:2.2rem;le
       tip:function(i){
         var x=ser[i], gm=g&&g[x.day];
         return '<div class="h">'+esc(dLong(x.day))+'</div>'+tipRow('#16c45b',fmt(x.visits),'visits')+
-          (x.fans!=null?tipRow('transparent',fmt(x.fans),'fans'):'')+(x.new_fans!=null?tipRow('transparent',fmt(x.new_fans),'new fans'):'')+
+          (x.fans!=null?tipRow('transparent',fmt(x.fans),'people'):'')+(x.new_fans!=null?tipRow('transparent',fmt(x.new_fans),'new people'):'')+
           (gm?'<div class="x">\u{1F3C0} Celtics '+esc(gameText(gm))+'</div>':'');
       }});
   }
@@ -699,8 +699,8 @@ h1{font-family:'Anton',sans-serif;font-weight:400;color:#fff;font-size:2.2rem;le
     $('live').classList.add('hide');
     $('sub').textContent=s.since?fmt(s.views)+' page views since '+new Date(s.since).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+'.'
       :'No visits recorded yet - check back after a few people stop by.';
-    $('kpis').innerHTML=tile('Visits',fmt(s.visits),'all time')+tile('Fans',fmt(s.fans),'different browsers')+
-      tile('Today',fmt(s.today),'visits since midnight ET')+tile('Regulars',fmt(s.returning),'fans who came back');
+    $('kpis').innerHTML=tile('Visits',fmt(s.visits),'all time')+tile('People',fmt(s.fans),'different browsers')+
+      tile('Today',fmt(s.today),'visits since midnight ET')+tile('Regulars',fmt(s.returning),'people who came back');
     $('dailyTitle').textContent='Visits per day - last 30 days';
     drawDaily();
     var pg=s.pages||[];

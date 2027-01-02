@@ -60,9 +60,9 @@ function dateOf(d){ const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); ret
 function dateNum(d){ const t=dateOf(d).getTime(); return isNaN(t)?0:t; }
 /* day of the year from local midnights - stays right across daylight-saving changes */
 function dayOfYear(now){ return Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(now.getFullYear(),0,0))/864e5); }
-/* Scheduled posts: a post dated in the future stays hidden until that calendar day
-   (checked per visit, in the visitor's local time, so it appears on its own). */
-/* date + text helpers live in js/shared.js (TT), shared with the build scripts so the
+/* Scheduled posts aren't in posts.json until they're due (build-posts.js), so isPublished()
+   is only a second check by day.
+   date + text helpers live in js/shared.js (TT), shared with the build scripts so the
    site and the build always agree (publish day is judged in Boston time) */
 function isPublished(p){ return TT.isPublished(p.date); }
 function fmtDisplayDate(s){ return TT.fmtDisplayDate(s); }

@@ -9,8 +9,8 @@
                so editing the headline later never breaks old links)
      html      the body rendered once here (any h1 becomes h2 - the page title is the h1)
      readMins, excerpt (clean text, 160 chars), hero (Featured Photo or first photo)
-   Scheduled posts (dated after today, Boston time) are left OUT entirely - the
-   publish-scheduled GitHub workflow triggers a rebuild on their day.
+   Scheduled posts (their day and time, Boston, hasn't come yet: TT.isUp) are left OUT
+   entirely - publish-scheduled.js, run by GitHub, starts a new build when it has.
    FAILS THE BUILD (exit 1) if posts exist but none could be read, so a broken
    parser can never deploy an empty site. */
 const fs = require('fs');
@@ -84,7 +84,7 @@ function run() {
   try { parseMd = loadMarked(); }
   catch (e) { return fail('could not load js/marked.min.js (' + e.message + ')'); }
 
-  const posts = [], scheduled = [], skipped = [], revs = new Map();
+  const posts = [], scheduled = [], skipped = [], revs = new Map(), times = new Map();
   files.forEach(function (f) {
     let raw;
     try { raw = fs.readFileSync(path.join(DIR, f), 'utf8'); }
@@ -93,7 +93,7 @@ function run() {
     const fm = parseFile(raw);
     if (!fm) { skipped.push(f + ' (no front matter - the file must start with a --- block)'); return; }
     if (!fm.title) { skipped.push(f + ' (missing title)'); return; }
-    if (!TT.isPublished(fm.date)) { scheduled.push(fm.date + '  ' + f); return; }
+    if (!TT.isUp(fm)) { scheduled.push(fm.date + ' ' + TT.timeOf(fm) + '  ' + f); return; }
     let html;
     try { html = TT.shiftHeadings(parseMd(fm.body || '')); }
     catch (e) { skipped.push(f + ' (Markdown could not be rendered: ' + e.message + ')'); return; }
@@ -114,7 +114,7 @@ function run() {
       body: fm.body || '',
       html: html
     });
-    revs.set(posts[posts.length - 1], TT.rev(fm));
+    revs.set(posts[posts.length - 1], TT.rev(fm)); times.set(posts[posts.length - 1], TT.timeOf(fm));
   });
 
   skipped.forEach(s => console.error('build-posts: WARNING - skipped ' + s));
@@ -136,8 +136,8 @@ function run() {
     p.slug += '-' + n; seen.add(p.slug);
   });
 
-  // newest first (matches the site's own sort)
-  posts.sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0));
+  // newest first (the site sorts by day and keeps this order within a day)
+  posts.sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0) || times.get(b).localeCompare(times.get(a)));
 
   fs.writeFileSync(OUT, JSON.stringify({ posts: posts }, null, 2));
   // what is on the site now, one fingerprint per post: the editor watches this file to say "it's live"
@@ -145,6 +145,6 @@ function run() {
   console.log('build-posts: wrote ' + posts.length + ' posts to ' + OUT + ' (' + scheduled.length + ' scheduled, ' + skipped.length + ' skipped)');
 }
 
-// run when called as `node build-posts.js`; the publish-scheduled workflow requires it for parseFile()
+// run when called as `node build-posts.js`; publish-scheduled.js requires it for parseFile()
 if (require.main === module) run();
 else module.exports = { parseFile };
