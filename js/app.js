@@ -890,15 +890,11 @@ async function fillTicker(last){
   const recEl=document.getElementById('tkRec');
   if(recEl){
     try{
-      const t=(await cachedFetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bos',10)).team;
-      const overall=((t.record&&t.record.items)||[]).find(x=>x.type==='total')||{};
-      const S=n=>{ const s=(overall.stats||[]).find(x=>x.name===n); return s?s.value:null; };
-      const w=S('wins'), l=S('losses'), seed=S('playoffSeed'), st=S('streak');
-      const bits=[];
-      if(w!=null&&l!=null) bits.push('<span>'+Math.round(w)+'-'+Math.round(l)+'</span>');
-      if(seed!=null) bits.push('<span>#'+Math.round(seed)+' East</span>');
-      if(st) bits.push('<span class="'+(st>0?'tk-w':'tk-l')+'">'+(st>0?'W':'L')+Math.abs(Math.round(st))+'</span>');
-      if(bits.length){
+      const t=TT.standingOf(await standingsFeed(),'BOS'), bits=[];
+      if(t){
+        bits.push('<span>'+t.wins+'-'+t.losses+'</span>');
+        if(t.playoffSeed) bits.push('<span>#'+t.playoffSeed+' East</span>');
+        if(t.streak) bits.push('<span class="'+(t.streak>0?'tk-w':'tk-l')+'">'+(t.streak>0?'W':'L')+Math.abs(t.streak)+'</span>');
         recEl.innerHTML='<span class="tk-lbl">Celtics</span>'+bits.join('<span class="tk-dot">·</span>');
         recEl.style.display='';
       }
@@ -975,24 +971,20 @@ async function loadStandings(){
   if(tbox) tbox.innerHTML='<div class="skel" style="height:220px;margin-top:18px"></div>';
   if(box){
     try{
-      const t=(await cachedFetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/bos',10)).team;
-      const overall=((t.record&&t.record.items)||[]).find(x=>x.type==='total')||{};
-      const S=n=>{ const s=(overall.stats||[]).find(x=>x.name===n); return s?s.value:null; };
-      const wins=S('wins'),losses=S('losses'),seed=S('playoffSeed'),wp=S('winPercent'),gb=S('gamesBehind'),diff=S('differential'),pf=S('avgPointsFor'),pa=S('avgPointsAgainst');
-      const f=(v,d)=>v==null?'—':(+v).toFixed(d==null?1:d), r=v=>v==null?'—':Math.round(v);
-      const items=(t.record&&t.record.items)||[];
-      const home=(items.find(x=>x.type==='home')||{}).summary||'', road=(items.find(x=>x.type==='road')||{}).summary||'', streakV=S('streak');
-      const splits='<div class="stand-splits">'+(streakV?'<span><b>'+(streakV>0?'W':'L')+Math.abs(Math.round(streakV))+'</b> Streak</span>':'')+(home?'<span><b>'+escHtml(home)+'</b> Home</span>':'')+(road?'<span><b>'+escHtml(road)+'</b> Road</span>':'')+'</div>';
+      const t=TT.standingOf(await standingsFeed(),'BOS');
+      if(!t) throw new Error('no games played yet');
+      const f=v=>v==null?'-':(+v).toFixed(1), part=(v,name)=>v?'<span><b>'+escHtml(v)+'</b> '+name+'</span>':'';
+      const diff=t.pointDifferential/(t.wins+t.losses);
       box.innerHTML='<div class="stand-card">'+
-        '<div class="stand-rank"><div class="seed">#'+r(seed)+'<small>East Seed</small></div><div class="rec">'+r(wins)+'-'+r(losses)+'</div></div>'+
+        '<div class="stand-rank"><div class="seed">#'+(t.playoffSeed||'-')+'<small>East Seed</small></div><div class="rec">'+t.wins+'-'+t.losses+'</div></div>'+
         '<div class="stand-meta">'+
-          '<div class="m"><b>'+(wp!=null?('.'+Math.round(wp*1000)):'—')+'</b><span>Win %</span></div>'+
-          '<div class="m"><b>'+((gb==null||gb<=0)?'—':f(gb))+'</b><span>Games Back</span></div>'+
-          '<div class="m"><b>'+f(pf)+'</b><span>PPG</span></div>'+
-          '<div class="m"><b>'+f(pa)+'</b><span>Opp PPG</span></div>'+
+          '<div class="m"><b>'+(t.wins/(t.wins+t.losses)).toFixed(3).replace(/^0/,'')+'</b><span>Win %</span></div>'+
+          '<div class="m"><b>'+(t.gamesBehind>0?f(t.gamesBehind):'-')+'</b><span>Games Back</span></div>'+
+          '<div class="m"><b>'+f(t.avgPointsFor)+'</b><span>PPG</span></div>'+
+          '<div class="m"><b>'+f(t.avgPointsAgainst)+'</b><span>Opp PPG</span></div>'+
         '</div>'+
-        splits+
-        '<div class="stand-summary">'+(t.standingSummary||'')+(diff!=null?(' · '+(diff>0?'+':'')+f(diff)+' avg margin'):'')+'</div>'+
+        '<div class="stand-splits">'+part(t.streak?(t.streak>0?'W':'L')+Math.abs(t.streak):'','Streak')+part(t.Home,'Home')+part(t.Road,'Road')+'</div>'+
+        (isNaN(diff)?'':'<div class="stand-summary">'+(diff>0?'+':'')+f(diff)+' avg margin</div>')+
       '</div>';
     }catch(e){ box.innerHTML='<div class="no-results">Standings will appear here during the season.</div>'; }
   }
@@ -1004,13 +996,16 @@ async function loadStandings(){
     }catch(e){ tbox.innerHTML='<div class="no-results" style="margin-top:18px">Full league standings are unavailable right now.</div>'; }
   }
 }
+/* ESPN's standings, East and West with every team's record, seed, streak and averages (10 KB).
+   The Celtics card, the league table and the ticker all read this one answer. */
+function standingsFeed(){ return cachedFetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?level=2',10); }
 async function fetchStandingsGroups(){
-  try{   // lighter feed, populated during the season
-    const d=await cachedFetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?level=3',30);
-    const g=(d.children||[]).map(c=>({name:c.name,entries:(c.standings&&c.standings.entries)||[]}));
-    if(g.some(x=>x.entries.length)) return g;
+  const num=(e,n)=>+((e.stats||[]).find(x=>x.name===n)||{}).value||0;
+  try{
+    const g=((await standingsFeed()).children||[]).map(c=>({name:c.name,entries:((c.standings&&c.standings.entries)||[]).slice().sort((x,y)=>num(x,'playoffSeed')-num(y,'playoffSeed'))}));
+    if(g.some(x=>x.entries.some(e=>num(e,'wins')>0))) return g;
   }catch(e){}
-  // offseason fallback — full final standings
+  // offseason fallback: full final standings (a 50 times bigger download)
   const d2=await cachedFetch('https://cdn.espn.com/core/nba/standings?xhr=1',30);
   return ((d2.content&&d2.content.standings&&d2.content.standings.groups)||[]).map(c=>({name:c.name,entries:(c.standings&&c.standings.entries)||[]}));
 }
@@ -1018,7 +1013,7 @@ function renderConf(g){
   const rows=(g.entries||[]).map((e,i)=>{
     const S=n=>{ const s=(e.stats||[]).find(x=>x.name===n); return s?s.displayValue:''; };
     const w=S('wins'),l=S('losses'); let gb=S('gamesBehind');
-    if(gb==='-'||gb==='0'||gb==='0.0'||gb==='') gb='—';
+    if(gb==='0'||gb==='0.0'||gb==='') gb='-';
     const abbr=(e.team&&e.team.abbreviation)||'';
     const name=(e.team&&(e.team.shortDisplayName||e.team.displayName))||abbr;
     const rank=i+1, zone=rank<=6?'pk':(rank<=10?'pi':'out'), isBos=abbr==='BOS';

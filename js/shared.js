@@ -194,6 +194,19 @@
     return bits.concat(extra).slice(0, n || 4);
   }
 
+  /* one team's line in ESPN's standings: { wins: 25, losses: 8, playoffSeed: 1, streak: 13, Home: '14-2', ... },
+     or null before the season's first game. (ESPN's /teams/bos has the same numbers, but browsers
+     aren't allowed to read that one any more: no CORS header, seen on Jan 1, 2027.) */
+  function standingOf(json, abbr) {
+    let row = null; const out = {};
+    (function walk(n) {
+      ((n.standings && n.standings.entries) || []).forEach(function (e) { if (e.team && e.team.abbreviation === abbr) row = e; });
+      (n.children || []).forEach(walk);
+    })(json || {});
+    ((row && row.stats) || []).forEach(function (x) { out[x.name] = x.value != null ? x.value : x.displayValue; });
+    return out.wins + out.losses > 0 ? out : null;
+  }
+
   /* Short fingerprint of everything in a post that shows on the site. The build lists one per
      post in content/live.json; the editor compares it with what it just saved, to know when
      the new version is really online. Spacing doesn't count (YAML refolds long headlines). */
@@ -283,6 +296,6 @@
 
   return { esc, slugify, fmtDisplayDate, todayET, isPublished, VARIANT_WIDTHS, imgVariant,
            embedYouTube, captionImages, readMins, excerpt, shiftHeadings, plainText,
-           pill, heroOf, articleHtml, focusXY, focusPos, featuredIndex, seasonLabel, boxScore, statBits, rev,
+           pill, heroOf, articleHtml, focusXY, focusPos, featuredIndex, seasonLabel, boxScore, statBits, standingOf, rev,
            bareName, namePat, fullPat, linkPlayers };
 });

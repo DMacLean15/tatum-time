@@ -3,7 +3,7 @@
      2. Preview    the article exactly as the site shows it
      3. Checks     score, names and blanks - under the article and again on Publish
      4. It's live  says when the published version is really on the site, with share buttons
-     5. Photos     shrinks big uploads in the browser, fixes file names, stops unusable files
+     5. Photos     makes uploads small (WebP) in the browser, fixes file names, stops unusable files
    Helpers only: if ESPN is down or one part fails, the CMS keeps working without it.
    Written for the Decap version pinned in index.html - parts 3 and 5 listen to its
    buttons, so try both after changing that version. */
@@ -41,13 +41,13 @@
     if (gamesJob && Date.now() - gamesAt < 120000) return gamesJob;
     gamesAt = Date.now();
     var soft = function (p) { return p.catch(function () { return null; }); };
-    gamesJob = Promise.all([getJson(API + 'teams/bos/schedule'), soft(getJson(API + 'teams/bos')), soft(getJson(API + 'teams/bos/roster'))]).then(function (r) {
+    gamesJob = Promise.all([getJson(API + 'teams/bos/schedule'), soft(getJson(API.replace('/site/v2/', '/v2/') + 'standings')), soft(getJson(API + 'teams/bos/roster'))]).then(function (r) {
       var all = (r[0].events || []).map(parseGame).filter(Boolean).sort(function (a, b) { return a.date - b.date; });
       G.done = all.filter(function (g) { return g.done; });
       G.live = all.filter(function (g) { return g.live; })[0] || null;
       G.next = all.filter(function (g) { return !g.done && !g.live && g.date > Date.now() - 3 * 36e5; })[0] || null;
       G.all = all;
-      G.season = seasonLine(r[1] && r[1].team);
+      G.season = seasonLine(TT.standingOf(r[1], 'BOS'));
       if (r[2]) G.names = (r[2].athletes || []).map(function (a) { return a.displayName; }).filter(Boolean);
       refreshCheck();
       return G;
@@ -56,14 +56,9 @@
     return gamesJob;
   }
   /* record / seed / streak, same numbers as the site's courtside ticker */
-  function seasonLine(team) {
-    var total = ((team && team.record && team.record.items) || []).filter(function (x) { return x.type === 'total'; })[0] || {};
-    var S = function (n) { var s = (total.stats || []).filter(function (x) { return x.name === n; })[0]; return s ? Math.round(s.value) : null; };
-    var w = S('wins'), l = S('losses'), seed = S('playoffSeed'), st = S('streak'), bits = [];
-    if (w != null && l != null) bits.push(w + '-' + l);
-    if (seed) bits.push('#' + seed + ' East');
-    if (st) bits.push((st > 0 ? 'W' : 'L') + Math.abs(st) + ' streak');
-    return bits.join(' · ');
+  function seasonLine(t) {
+    if (!t) return '';
+    return [t.wins + '-' + t.losses, t.playoffSeed && '#' + t.playoffSeed + ' East', t.streak && (t.streak > 0 ? 'W' : 'L') + Math.abs(t.streak) + ' streak'].filter(Boolean).join(' · ');
   }
   /* one game's box score, plus every score that was on the board during the game */
   function loadBox(id) {
@@ -386,7 +381,10 @@
   try { var left = JSON.parse(localStorage.getItem(KEY) || 'null'); if (left && Date.now() - left.at < 6e5) follow(left); } catch (e) {}   // page reloaded while waiting
 
   /* ================= 5. PHOTOS ================= */
-  var MAX_W = 1600, MAX_H = 2000, BIG = 600 * 1024;
+  /* Every photo stays in the GitHub repo for good, so it goes up as a WebP of at most 1600 x 2000: Dan's
+     first 54 bigger ones would have been 12 MB instead of 77. (What readers download is smaller still:
+     build-images.js makes those copies.) Safari can't write WebP, there it's a JPG. */
+  var MAX_W = 1600, MAX_H = 2000, FINE = 150 * 1024, BIG = 600 * 1024;
   var WEB = /\.(jpe?g|png|gif|webp|avif|svg)$/i, mb = function (n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; };
   function note(html, bad) {
     var box = $('tt-notes'), n = el('div', 'tt-note-pop' + (bad ? ' bad' : ''), html), x = el('button', '', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = function () { n.remove(); };
@@ -419,8 +417,11 @@
     var a = canvas(w, h2); a.x.drawImage(from, 0, 0, w, h2);
     var seeThrough = false;
     if (!/\.jpe?g$/i.test(file.name)) { var px = a.x.getImageData(0, 0, w, h2).data; for (var i = 3; i < px.length; i += 4 * 7) if (px[i] < 250) { seeThrough = true; break; } }
-    if (seeThrough) return blobOf(a.c, 'image/webp', .9).then(function (b) { return { b: b, ext: b && b.type === 'image/webp' ? 'webp' : 'png' }; });   // Safari answers with a PNG
-    return blobOf(a.c, 'image/jpeg', .88).then(function (b) { return { b: b, ext: 'jpg' }; });
+    return blobOf(a.c, 'image/webp', seeThrough ? .9 : .85).then(function (b) {
+      if (b && b.type === 'image/webp') return { b: b, ext: 'webp' };
+      if (seeThrough) return { b: b, ext: 'png' };   // what Safari answers with
+      return blobOf(a.c, 'image/jpeg', .88).then(function (j) { return { b: j, ext: 'jpg' }; });
+    });
   }
   /* resolves to the file to upload, or null when it can't be used (and says why) */
   function prepare(file) {
@@ -433,11 +434,11 @@
     return firstBytes(file).then(function (head) {
       var heic = /^[\s\S]{4}ftyp(hei|hev|mif1|msf1)/.test(head), web = WEB.test(name) && !heic;   // iPhone photos are often HEIC inside, whatever the name says
       return readImage(file).then(function (r) {
-        if (web && (ext === 'gif' || file.size <= BIG)) { r.done(); return same(); }
+        if (web && (ext === 'gif' || file.size <= (/^(webp|avif)$/.test(ext) ? BIG : FINE))) { r.done(); return same(); }   // small already, or moving
         return shrink(file, r.i).then(function (s) {
           r.done(); if (!s.b) throw new Error('no picture came out');
-          if (web && s.b.size >= file.size) return same();
-          note('📸 ' + shown + ' went from ' + mb(file.size) + ' to ' + mb(s.b.size) + '. It looks the same on the site.');
+          if (web && s.b.size > file.size * .85) return same();   // not worth it
+          if (file.size > BIG) note('📸 ' + shown + ' went from ' + mb(file.size) + ' to ' + mb(s.b.size) + '. It looks the same on the site.');
           return new File([s.b], cleanName(name, s.ext), { type: s.b.type });
         }).catch(function () { r.done(); return web ? same() : refuse('couldn\'t be turned into a JPG here. ' + AS_JPG); });
       }, function () {

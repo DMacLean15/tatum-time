@@ -38,6 +38,8 @@ SHARED CODE: js/shared.js
   TT.boxScore(json)         one game from ESPN's summary file: final score + every
                             Celtic who played, best game first (Game Score)
   TT.statBits(player, n)    ['18 PTS','11 REB','6 AST','4 BLK']
+  TT.standingOf(json, abbr) one team's line in ESPN's standings (record, seed, streak).
+                            Don't go back to /teams/bos: browsers can't read it.
   TT.rev(post)              short fingerprint of what Dan typed (see THE EDITOR)
   TT.linkPlayers(html, pl)  first mention of each player links to his page (build and
                             preview; no lookbehind in there, old Safari dies on it)
@@ -141,7 +143,8 @@ THE EDITOR (/admin)
     > into plain text on the way, so the cards travel as [[score|..]] and
     [[stats|..]]; the blocks in index.html read those like their normal HTML.
   - The checks never block: Dan can always press "Publish anyway".
-  - Photos are shrunk in the browser (max 1600 x 2000, JPG). build-images.js still
+  - Photos are shrunk in the browser before they go to GitHub (max 1600 x 2000,
+    WebP; JPG in Safari, which can't write WebP). build-images.js still
     catches whatever arrives another way.
 
   Trying the editor on a copy, without touching the real site:
